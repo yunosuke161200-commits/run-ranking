@@ -70,7 +70,13 @@
           }
         }
       ],
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "ご当地ボスに挑むとき、名所のコースの近くにいるかを確かめるために使います。"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
