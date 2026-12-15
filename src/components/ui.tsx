@@ -115,14 +115,14 @@ export function fmtWhen(iso: string) {
 
 const styles = StyleSheet.create({
   h2Row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
-  h2: { fontSize: FontSize.h3, fontWeight: '900', color: Colors.text },
-  h2Right: { fontSize: FontSize.small, color: Colors.textMuted, fontWeight: '700' },
+  h2: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.text },
+  h2Right: { fontSize: FontSize.small, color: Colors.textMuted, fontWeight: '600' },
   seg: { flexDirection: 'row', gap: 4, borderRadius: Radius.button, padding: 4 },
   segCompact: { flexDirection: 'row', gap: 4, borderRadius: 10, padding: 3, backgroundColor: Colors.background },
   segBtn: { flex: 1, height: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  segText: { fontSize: 14, fontWeight: '700' },
+  segText: { fontSize: 14, fontWeight: '600' },
   primary: { height: 44, borderRadius: Radius.button, backgroundColor: Colors.brand, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: 16 },
-  primaryText: { color: Colors.onBrand, fontSize: 14, fontWeight: '900' },
-  emptyTitle: { fontSize: FontSize.h3, fontWeight: '700', color: Colors.text },
+  primaryText: { color: Colors.onBrand, fontSize: 14, fontWeight: '800' },
+  emptyTitle: { fontSize: FontSize.h3, fontWeight: '600', color: Colors.text },
   emptyBody: { fontSize: FontSize.body, color: Colors.textSub, textAlign: 'center', lineHeight: 22 },
 });

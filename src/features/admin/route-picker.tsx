@@ -63,6 +63,6 @@ export function RoutePicker({
 }
 
 const styles = StyleSheet.create({
-  box: { height: H, borderRadius: 14, overflow: 'hidden', backgroundColor: '#0E1314' },
-  label: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
+  box: { height: H, borderRadius: 14, overflow: 'hidden', backgroundColor: '#242424' },
+  label: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
 });

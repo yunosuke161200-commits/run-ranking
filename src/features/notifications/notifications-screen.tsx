@@ -121,16 +121,16 @@ function group(list: Notice[]): [string, Notice[]][] {
 
 const styles = StyleSheet.create({
   content: { padding: Space.l, gap: Space.l, paddingBottom: Space.xxl },
-  group: { fontSize: FontSize.small, fontWeight: '800', color: Colors.textMuted },
+  group: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textMuted },
   list: { borderRadius: 16, overflow: 'hidden' },
   row: { flexDirection: 'row', gap: 12, paddingVertical: 14, paddingHorizontal: 14, alignItems: 'flex-start' },
   rowLine: { borderTopWidth: 1, borderTopColor: Colors.track },
-  title: { fontSize: FontSize.body, fontWeight: '800', color: Colors.text, lineHeight: 21 },
+  title: { fontSize: FontSize.body, fontWeight: '700', color: Colors.text, lineHeight: 21 },
   body: { fontSize: FontSize.small, color: Colors.textSub, lineHeight: 19 },
-  when: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '700' },
+  when: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '600' },
   dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.brand, marginTop: 6 },
   icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: Colors.brandTint, alignItems: 'center', justifyContent: 'center' },
   mini: { position: 'absolute', right: -2, bottom: -2, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.card },
   btn: { height: 36, paddingHorizontal: 16, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontSize: FontSize.small, fontWeight: '800', color: Colors.text },
+  btnText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.text },
 });

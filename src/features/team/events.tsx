@@ -39,7 +39,7 @@ export async function loadEvents(lg: string): Promise<LeagueEvent[]> {
   return data as LeagueEvent[];
 }
 
-async function setGoing(e: LeagueEvent, on: boolean) {
+export async function setGoing(e: LeagueEvent, on: boolean) {
   if (!supabase) {
     sample = sample.map((x) => (x.id === e.id ? { ...x, going: on, going_count: x.going_count + (on ? 1 : -1), attendees: on ? [...x.attendees, P('ゆう', 7)] : x.attendees.filter((a) => a.name !== 'ゆう') } : x));
     return;
@@ -72,7 +72,7 @@ async function deleteEvent(id: string) {
 }
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
-function fmtEventDate(iso: string) {
+export function fmtEventDate(iso: string) {
   const j = new Date(new Date(iso).getTime() + 9 * 3600_000);
   return { md: `${j.getUTCMonth() + 1}/${j.getUTCDate()}`, dow: DOW[j.getUTCDay()], hm: `${j.getUTCHours()}:${String(j.getUTCMinutes()).padStart(2, '0')}` };
 }
@@ -242,26 +242,26 @@ function EventForm({ onSubmit, onCancel }: { onSubmit: (v: { title: string; star
 }
 
 const styles = StyleSheet.create({
-  link: { fontSize: FontSize.small, fontWeight: '800', color: Colors.brand },
-  emptyTitle: { fontSize: FontSize.body, fontWeight: '700', color: Colors.text },
+  link: { fontSize: FontSize.small, fontWeight: '700', color: Colors.brand },
+  emptyTitle: { fontSize: FontSize.body, fontWeight: '600', color: Colors.text },
   emptyBody: { fontSize: FontSize.small, color: Colors.textSub, textAlign: 'center' },
   date: { width: 64, borderRadius: 12, backgroundColor: Colors.brandTint, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
-  dateMd: { fontSize: FontSize.h3, fontWeight: '900', color: Colors.brand },
-  dateDow: { fontSize: FontSize.tiny, fontWeight: '800', color: Colors.brand },
-  title: { fontSize: FontSize.body, fontWeight: '800', color: Colors.text },
-  place: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
+  dateMd: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.brand },
+  dateDow: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.brand },
+  title: { fontSize: FontSize.body, fontWeight: '700', color: Colors.text },
+  place: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
   note: { fontSize: FontSize.small, color: Colors.textMuted, lineHeight: 19 },
-  count: { marginLeft: 14, flexShrink: 1, fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
-  cancel: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.textMuted, textDecorationLine: 'underline' },
+  count: { marginLeft: 14, flexShrink: 1, fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
+  cancel: { fontSize: FontSize.tiny, fontWeight: '600', color: Colors.textMuted, textDecorationLine: 'underline' },
   goBtn: { height: 36, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  goText: { fontSize: FontSize.small, fontWeight: '900' },
+  goText: { fontSize: FontSize.small, fontWeight: '800' },
   input: { height: 46, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line, paddingHorizontal: 14, fontSize: FontSize.body, color: Colors.text, backgroundColor: Colors.card },
-  label: { fontSize: FontSize.tiny, fontWeight: '800', color: Colors.textMuted },
+  label: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.textMuted },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pill: { height: 32, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: Colors.line, justifyContent: 'center', backgroundColor: Colors.card },
   pillOn: { backgroundColor: Colors.brand, borderColor: Colors.brand },
-  pillText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
-  preview: { fontSize: FontSize.small, fontWeight: '700', color: Colors.brand },
+  pillText: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
+  preview: { fontSize: FontSize.small, fontWeight: '600', color: Colors.brand },
   ghost: { height: 44, paddingHorizontal: 18, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line, alignItems: 'center', justifyContent: 'center' },
-  ghostText: { fontSize: 14, fontWeight: '800', color: Colors.text },
+  ghostText: { fontSize: 14, fontWeight: '700', color: Colors.text },
 });

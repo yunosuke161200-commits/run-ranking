@@ -91,7 +91,7 @@ function buildSlides(r: Recap) {
         {r.days}日・{r.runs}回走りました
       </Text>
       {r.prev_km > 0 ? (
-        <Text style={[styles.delta, { color: diff >= 0 ? '#B5FFEF' : 'rgba(255,255,255,0.7)' }]}>
+        <Text style={[styles.delta, { color: diff >= 0 ? '#FFFFFF' : 'rgba(255,255,255,0.7)' }]}>
           {diff >= 0 ? `前の週より ${diff.toFixed(1)}km 多く走りました` : `前の週より ${(-diff).toFixed(1)}km 少なめでした`}
         </Text>
       ) : null}
@@ -110,8 +110,8 @@ function buildSlides(r: Recap) {
         <Text style={styles.line}>{p.runners}人中</Text>
         {up > 0 ? (
           <View style={styles.upRow}>
-            <IconArrowUp color="#B5FFEF" />
-            <Text style={[styles.delta, { color: '#B5FFEF' }]}>前の週から{up}つ上がりました</Text>
+            <IconArrowUp color="#FFFFFF" />
+            <Text style={[styles.delta, { color: '#FFFFFF' }]}>前の週から{up}つ上がりました</Text>
           </View>
         ) : null}
         {p.rank === 1 ? <Text style={styles.small}>殿堂入りしました。マイページに残ります</Text> : null}
@@ -158,20 +158,20 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 8 },
   dots: { flex: 1, flexDirection: 'row', gap: 4 },
   dot: { flex: 1, height: 4, borderRadius: 2, backgroundColor: Colors.track },
-  skip: { color: Colors.textSub, fontSize: FontSize.small, fontWeight: '800' },
+  skip: { color: Colors.textSub, fontSize: FontSize.small, fontWeight: '700' },
   card: { borderRadius: 26, paddingVertical: 36, paddingHorizontal: 24, alignItems: 'center', gap: 10 },
-  kicker: { fontSize: FontSize.small, fontWeight: '800', color: 'rgba(255,255,255,0.75)', textAlign: 'center' },
-  hero: { fontSize: 72, fontWeight: '900', color: Colors.onHero, lineHeight: 80 },
-  heroUnit: { fontSize: FontSize.h2, fontWeight: '800', color: 'rgba(255,255,255,0.75)' },
-  line: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.onHero },
-  delta: { fontSize: FontSize.body, fontWeight: '800', color: '#9FF7E6', textAlign: 'center' },
+  kicker: { fontSize: FontSize.small, fontWeight: '700', color: 'rgba(255,255,255,0.75)', textAlign: 'center' },
+  hero: { fontSize: 72, fontWeight: '800', color: Colors.onHero, lineHeight: 80 },
+  heroUnit: { fontSize: FontSize.h2, fontWeight: '700', color: 'rgba(255,255,255,0.75)' },
+  line: { fontSize: FontSize.h3, fontWeight: '700', color: Colors.onHero },
+  delta: { fontSize: FontSize.body, fontWeight: '700', color: '#FFFFFF', textAlign: 'center' },
   upRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   small: { fontSize: FontSize.small, color: 'rgba(255,255,255,0.75)', textAlign: 'center', marginTop: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
   stat: { width: '47%', backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 14, paddingVertical: 14, alignItems: 'center', gap: 2 },
-  statN: { fontSize: FontSize.h2, fontWeight: '900', color: Colors.onHero },
-  statL: { fontSize: FontSize.tiny, fontWeight: '700', color: 'rgba(255,255,255,0.7)' },
+  statN: { fontSize: FontSize.h2, fontWeight: '800', color: Colors.onHero },
+  statL: { fontSize: FontSize.tiny, fontWeight: '600', color: 'rgba(255,255,255,0.7)' },
   bottom: { gap: 10, paddingBottom: Space.l, paddingTop: Space.l },
   btn: { height: 50, borderRadius: Radius.button, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontSize: FontSize.body, fontWeight: '900', color: Colors.text },
+  btnText: { fontSize: FontSize.body, fontWeight: '800', color: Colors.text },
 });

@@ -219,7 +219,7 @@ function GoalCard({ g }: { g: NonNullable<Overview['goal']> }) {
   let ci = 0;
   const parts = [
     ...top.map((c) => ({ label: c.is_me ? 'あなた' : c.name, value: Number(c.value), color: c.is_me ? Colors.brand : GOAL_COLORS[ci++] })),
-    ...(others.length ? [{ label: `ほか${others.length}人`, value: others.reduce((a, c) => a + Number(c.value), 0), color: '#4A5656' }] : []),
+    ...(others.length ? [{ label: `ほか${others.length}人`, value: others.reduce((a, c) => a + Number(c.value), 0), color: '#535353' }] : []),
   ];
   const denom = Math.max(g.target, total);
   return (
@@ -248,7 +248,7 @@ function GoalCard({ g }: { g: NonNullable<Overview['goal']> }) {
         ))}
       </View>
       {total >= g.target ? (
-        <Text style={[styles.note, { color: Colors.brand, fontWeight: '800' }]}>達成しました。全員に {g.reward_points}pt が入りました</Text>
+        <Text style={[styles.note, { color: Colors.brand, fontWeight: '700' }]}>達成しました。全員に {g.reward_points}pt が入りました</Text>
       ) : total >= g.target * 0.8 ? (
         <Hero style={styles.push} glow={false}>
           <Text style={styles.pushTitle}>
@@ -314,37 +314,37 @@ function NoTeam({ onCreated }: { onCreated: (id: string) => void }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   content: { paddingTop: 20, paddingHorizontal: Space.l, paddingBottom: Space.xl, gap: Space.l },
-  h1: { fontSize: FontSize.h1, fontWeight: '900', color: Colors.text },
+  h1: { fontSize: FontSize.h1, fontWeight: '800', color: Colors.text },
   chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: Colors.line, backgroundColor: Colors.card, justifyContent: 'center' },
   chipOn: { borderColor: Colors.brand, backgroundColor: Colors.brandTint },
-  chipText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
-  teamIcon: { width: 64, height: 64, borderRadius: 18, backgroundColor: '#132A33', alignItems: 'center', justifyContent: 'center' },
-  teamName: { fontSize: 22, fontWeight: '900', color: Colors.text },
+  chipText: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
+  teamIcon: { width: 64, height: 64, borderRadius: 18, backgroundColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
+  teamName: { fontSize: 22, fontWeight: '800', color: Colors.text },
   sub: { fontSize: FontSize.small, color: Colors.textMuted },
   desc: { fontSize: 14, lineHeight: 22, color: Colors.textSub },
   inviteBtn: { flex: 1, height: 44, borderRadius: Radius.button, backgroundColor: Colors.brand, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  inviteText: { color: Colors.onBrand, fontSize: 14, fontWeight: '900' },
+  inviteText: { color: Colors.onBrand, fontSize: 14, fontWeight: '800' },
   adminBtn: { width: MinTouch, height: 44, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line, backgroundColor: Colors.card, alignItems: 'center', justifyContent: 'center' },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  teamRowName: { fontSize: FontSize.body, fontWeight: '700' },
-  teamNote: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '700' },
-  teamVal: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.text },
+  teamRowName: { fontSize: FontSize.body, fontWeight: '600' },
+  teamNote: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '600' },
+  teamVal: { fontSize: FontSize.h3, fontWeight: '700', color: Colors.text },
   track: { height: 12, borderRadius: 6, backgroundColor: Colors.track, overflow: 'hidden' },
   note: { fontSize: FontSize.small, color: Colors.textSub, lineHeight: 19 },
   segRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16 },
-  segName: { fontSize: FontSize.body, fontWeight: '700', color: Colors.text },
-  segSub: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '700' },
-  segTime: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.text },
+  segName: { fontSize: FontSize.body, fontWeight: '600', color: Colors.text },
+  segSub: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '600' },
+  segTime: { fontSize: FontSize.h3, fontWeight: '700', color: Colors.text },
   spot: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16 },
   spotIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.brand, alignItems: 'center', justifyContent: 'center' },
-  link: { fontSize: FontSize.small, fontWeight: '700', color: Colors.brand },
-  goalBig: { fontSize: FontSize.hero, fontWeight: '800', color: Colors.text },
-  goalSub: { fontSize: FontSize.body, color: Colors.textMuted, fontWeight: '700' },
+  link: { fontSize: FontSize.small, fontWeight: '600', color: Colors.brand },
+  goalBig: { fontSize: FontSize.hero, fontWeight: '700', color: Colors.text },
+  goalSub: { fontSize: FontSize.body, color: Colors.textMuted, fontWeight: '600' },
   goalBar: { flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', backgroundColor: Colors.track, gap: 2 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6 },
-  legendText: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.textSub },
+  legendText: { fontSize: FontSize.tiny, fontWeight: '600', color: Colors.textSub },
   push: { borderRadius: 14, padding: 12, gap: 2 },
-  pushTitle: { fontSize: FontSize.body, fontWeight: '900', color: Colors.onHero },
-  pushBody: { fontSize: FontSize.small, fontWeight: '700', color: 'rgba(255,255,255,0.85)' },
+  pushTitle: { fontSize: FontSize.body, fontWeight: '800', color: Colors.onHero },
+  pushBody: { fontSize: FontSize.small, fontWeight: '600', color: 'rgba(255,255,255,0.85)' },
   input: { height: 48, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line, paddingHorizontal: 14, fontSize: FontSize.body, color: Colors.text, backgroundColor: Colors.card },
 });

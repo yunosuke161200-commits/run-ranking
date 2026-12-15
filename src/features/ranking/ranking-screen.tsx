@@ -108,18 +108,18 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card, justifyContent: 'center',
   },
   leagueChipOn: { borderColor: Colors.brand, backgroundColor: Colors.brandTint },
-  leagueChipText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
+  leagueChipText: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
   empty: { backgroundColor: Colors.card, borderRadius: Radius.card, padding: Space.xl, gap: Space.s, alignItems: 'center' },
-  emptyTitle: { fontSize: FontSize.h3, fontWeight: '700', color: Colors.text },
+  emptyTitle: { fontSize: FontSize.h3, fontWeight: '600', color: Colors.text },
   emptyBody: { fontSize: FontSize.body, color: Colors.textSub, textAlign: 'center', lineHeight: 22 },
   primaryBtn: {
     marginTop: Space.s, height: 48, paddingHorizontal: Space.xl, borderRadius: Radius.button,
     backgroundColor: Colors.brand, alignItems: 'center', justifyContent: 'center',
   },
-  primaryBtnText: { color: Colors.onBrand, fontSize: FontSize.body, fontWeight: '700' },
+  primaryBtnText: { color: Colors.onBrand, fontSize: FontSize.body, fontWeight: '600' },
   outlineBtn: {
     height: 48, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Space.s,
   },
-  outlineBtnText: { fontSize: 14, fontWeight: '700', color: Colors.text },
+  outlineBtnText: { fontSize: 14, fontWeight: '600', color: Colors.text },
 });

@@ -24,6 +24,7 @@ export const STAMPS: { key: Stamp; label: string }[] = [
 export type FeedItem = {
   id: string; user_id: string; nickname: string; avatar_color: number; avatar_url: string | null; started_at: string;
   distance_m: number; duration_s: number; elevation_gain_m: number; check_kind: string; likes: number; comments: number; liked: boolean; route: Geo;
+  team_id: string | null; team: string | null;
 };
 
 /** 試作の地図に近い見本のルート（多摩川沿い） */
@@ -120,12 +121,13 @@ const sampleFeedRoutes: Geo[] = [
 
 export async function loadFeed(): Promise<FeedItem[]> {
   if (!supabase) {
-    const names = [['たけし', 0, 12000, 3480], ['みさき', 1, 8000, 2520], ['ゆう', 7, 10200, 3168], ['ケンタ', 2, 15000, 4500], ['さとみ', 3, 6200, 2100]] as const;
+    const names = [['たけし', 0, 12000, 3480], ['みさき', 1, 8000, 2520], ['ゆう', 7, 10200, 3168], ['ケンタ', 2, 15000, 4500], ['さとみ', 3, 6200, 2100], ['はるか', 4, 14000, 3850], ['りょう', 6, 5000, 1470], ['こうじ', 5, 7400, 2472]] as const;
     return names.map(([n, c, d, t], i) => ({
       id: `f${i}`, user_id: `u${i}`, nickname: n, avatar_color: c, avatar_url: null,
       started_at: new Date(Date.now() - (i * 7 + 1) * 3600_000).toISOString(), distance_m: d, duration_s: t,
-      elevation_gain_m: 40 + i * 12, check_kind: i === 4 ? 'simple' : 'full', likes: 12 - i * 2, comments: 2 - (i % 3), liked: i === 1,
-      route: sampleFeedRoutes[i],
+      elevation_gain_m: 40 + i * 12, check_kind: i === 4 ? 'simple' : 'full', likes: Math.max(12 - i * 2, 1) + (i > 4 ? 6 : 0), comments: 2 - (i % 3), liked: i === 1,
+      route: sampleFeedRoutes[i % sampleFeedRoutes.length],
+      team_id: i === 4 ? 't-other' : i === 1 ? null : 'sample', team: i === 4 ? '世田谷ジョグ部' : i === 1 ? null : '多摩川ランナーズ',
     }));
   }
   const { data, error } = await supabase.rpc('feed', { before: null, max_rows: 30 });

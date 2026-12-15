@@ -108,16 +108,16 @@ export function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: Space.l, paddingTop: Space.xl, gap: Space.l },
-  h1: { fontSize: FontSize.h1, fontWeight: '900', color: Colors.text },
+  h1: { fontSize: FontSize.h1, fontWeight: '800', color: Colors.text },
   lead: { fontSize: FontSize.body, color: Colors.textSub, lineHeight: 22 },
-  label: { fontSize: FontSize.small, fontWeight: '800', color: Colors.textMuted },
-  input: { height: 50, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line, paddingHorizontal: 14, fontSize: 17, fontWeight: '700', color: Colors.text, backgroundColor: Colors.card },
+  label: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textMuted },
+  input: { height: 50, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line, paddingHorizontal: 14, fontSize: 17, fontWeight: '600', color: Colors.text, backgroundColor: Colors.card },
   hint: { fontSize: FontSize.tiny, color: Colors.textMuted, marginTop: -6 },
   colors: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   color: { width: 48, height: 48, borderRadius: 24, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   preview: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Colors.brandTint, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 1, borderColor: Colors.brand },
-  rank: { width: 20, fontSize: FontSize.h3, fontWeight: '900', color: Colors.text, textAlign: 'center' },
-  previewName: { flex: 1, fontSize: FontSize.body, fontWeight: '800', color: Colors.brand },
-  previewVal: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.text },
+  rank: { width: 20, fontSize: FontSize.h3, fontWeight: '800', color: Colors.text, textAlign: 'center' },
+  previewName: { flex: 1, fontSize: FontSize.body, fontWeight: '700', color: Colors.brand },
+  previewVal: { fontSize: FontSize.h3, fontWeight: '700', color: Colors.text },
   unit: { fontSize: FontSize.tiny, color: Colors.textMuted },
 });

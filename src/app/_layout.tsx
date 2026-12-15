@@ -1,3 +1,6 @@
+import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
+import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -27,7 +30,8 @@ export default function RootLayout() {
 
 function RootStack() {
   const { session, demo } = useAuth();
-  const ready = session !== undefined;
+  const [fontsLoaded, fontError] = useFonts({ Figtree_600SemiBold, Figtree_700Bold });
+  const ready = session !== undefined && (fontsLoaded || !!fontError);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
@@ -39,7 +43,7 @@ function RootStack() {
         headerShown: false,
         contentStyle: { backgroundColor: Colors.background },
         headerStyle: { backgroundColor: Colors.background },
-        headerTitleStyle: { color: Colors.text, fontWeight: '800' },
+        headerTitleStyle: { color: Colors.text, fontWeight: '600' },
         headerShadowVisible: false,
       }}>
       <Stack.Protected guard={signedIn}>
