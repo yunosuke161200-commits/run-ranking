@@ -12,6 +12,7 @@ import { Colors, FontSize, MinTouch, Radius, Space, tabular } from '@/constants/
 import { periodRange } from '@/lib/period';
 import { useAsync } from '@/lib/use-async';
 
+import { EventsSection } from './events';
 import { createLeague, fmtSegTime, loadMyLeagues, loadOverview, type Overview } from './data';
 
 const daysLeft = (endsOn: string) => {
@@ -99,7 +100,7 @@ function TeamPage({ o }: { o: Overview }) {
           <Text style={styles.inviteText}>招待リンクを送る</Text>
         </Pressable>
         {isAdmin ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="管理者メニュー" style={styles.adminBtn} onPress={() => router.push('/admin')}>
+          <Pressable accessibilityRole="button" accessibilityLabel="管理者メニュー" style={styles.adminBtn} onPress={() => router.push({ pathname: '/admin', params: { league: o.league.id } })}>
             <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={Colors.text} strokeWidth={2} strokeLinecap="round">
               <Path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
               <Circle cx={16} cy={7} r={2} />
@@ -110,6 +111,8 @@ function TeamPage({ o }: { o: Overview }) {
       </View>
 
       {o.goal ? <GoalCard g={o.goal} /> : null}
+
+      <EventsSection leagueId={o.league.id} />
 
       {o.battle ? (
         <Card style={{ gap: 12 }}>
@@ -243,7 +246,26 @@ function GoalCard({ g }: { g: NonNullable<Overview['goal']> }) {
           </View>
         ))}
       </View>
-      <Text style={styles.note}>達成すると全員に {g.reward_points}pt</Text>
+      {total >= g.target ? (
+        <Text style={[styles.note, { color: Colors.brand, fontWeight: '800' }]}>達成しました。全員に {g.reward_points}pt が入りました</Text>
+      ) : total >= g.target * 0.8 ? (
+        <View style={styles.push} accessible>
+          <Text style={styles.pushTitle}>
+            あと {fmtNum(g.target - total)}
+            {unit}で全員に {g.reward_points}pt
+          </Text>
+          <Text style={styles.pushBody}>
+            {daysLeft(g.ends_on) > 0
+              ? `メンバー${g.contributions.length}人で、1人1日 ${((g.target - total) / daysLeft(g.ends_on) / Math.max(g.contributions.length, 1)).toFixed(1)}${unit} ずつ。もうひと押しです`
+              : '今日が最終日です'}
+          </Text>
+        </View>
+      ) : (
+        <Text style={styles.note}>
+          あと {fmtNum(g.target - total)}
+          {unit}・達成すると全員に {g.reward_points}pt
+        </Text>
+      )}
     </Card>
   );
 }
@@ -320,5 +342,8 @@ const styles = StyleSheet.create({
   goalBar: { flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', backgroundColor: Colors.track, gap: 2 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6 },
   legendText: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.textSub },
+  push: { backgroundColor: Colors.brand, borderRadius: 12, padding: 12, gap: 2 },
+  pushTitle: { fontSize: FontSize.body, fontWeight: '900', color: Colors.onBrand },
+  pushBody: { fontSize: FontSize.small, fontWeight: '700', color: 'rgba(255,255,255,0.9)' },
   input: { height: 48, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line, paddingHorizontal: 14, fontSize: FontSize.body, color: Colors.text, backgroundColor: Colors.card },
 });

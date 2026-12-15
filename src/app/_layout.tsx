@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DialogHost } from '@/components/dialog';
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 
@@ -17,6 +18,7 @@ export default function RootLayout() {
         <AuthProvider>
           <StatusBar style="dark" />
           <RootStack />
+          <DialogHost />
         </AuthProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -50,8 +52,10 @@ function RootStack() {
         <Stack.Screen name="user/[id]" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
         <Stack.Screen name="activity/[id]" />
         <Stack.Screen name="join/[code]" options={{ headerShown: true, title: 'チームに参加', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
+        <Stack.Screen name="recap" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="welcome" options={{ headerShown: true, title: 'プロフィール', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
         <Stack.Screen name="settings" options={{ headerShown: true, title: '設定', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="admin" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
+        <Stack.Screen name="admin" options={{ headerShown: true, title: '管理者メニュー', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />

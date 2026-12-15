@@ -11,8 +11,15 @@ export type ActivityDetail = {
   segments: { name: string; time: number; rank: number; runners: number; king: string | null; pb: boolean }[];
   checkpoints: { name: string; bonus: number }[];
   likes: number; liked: boolean;
+  stamps: { stamp: Stamp; count: number; mine: boolean }[];
+  event: { title: string; place: string; runners: number } | null;
   comments: { id: string; name: string; avatar_color: number; text: string; mine: boolean }[];
 };
+
+export type Stamp = 'nice' | 'otsukare' | 'sugoi' | 'fight';
+export const STAMPS: { key: Stamp; label: string }[] = [
+  { key: 'nice', label: 'ナイスラン' }, { key: 'otsukare', label: 'おつかれ' }, { key: 'sugoi', label: 'すごい' }, { key: 'fight', label: 'ファイト' },
+];
 
 export type FeedItem = {
   id: string; user_id: string; nickname: string; avatar_color: number; avatar_url: string | null; started_at: string;
@@ -35,6 +42,8 @@ const sampleDetail: ActivityDetail = {
   ],
   checkpoints: [{ name: '丸子橋', bonus: 50 }],
   likes: 12, liked: false,
+  stamps: [{ stamp: 'nice', count: 5, mine: false }, { stamp: 'sugoi', count: 3, mine: false }, { stamp: 'otsukare', count: 1, mine: false }],
+  event: { title: '土曜朝練 15km', place: '二子玉川駅 東口', runners: 6 },
   comments: [
     { id: 'c1', name: 'たけし', avatar_color: 0, text: '朝から10kmナイス！週末は負けないよ', mine: false },
     { id: 'c2', name: 'みさき', avatar_color: 1, text: '堤防の区間、あと6秒で抜かれるところだった…', mine: false },
@@ -42,7 +51,18 @@ const sampleDetail: ActivityDetail = {
 };
 
 export async function loadActivity(id: string): Promise<ActivityDetail> {
-  if (!supabase) return structuredClone(sampleDetail);
+  if (!supabase) {
+    const d = structuredClone(sampleDetail);
+    // フィードから開いた他の人の記録（見本）
+    const other: Record<string, [string, number, number, number]> = { f0: ['たけし', 0, 12000, 3480], f1: ['みさき', 1, 8000, 2520], f3: ['ケンタ', 2, 15000, 4500], f4: ['さとみ', 3, 6200, 2100] };
+    const o = other[id];
+    if (o) {
+      Object.assign(d, { id, user_id: `u-${id}`, is_me: false, name: o[0], avatar_color: o[1], distance_m: o[2], duration_s: o[3], title: null, xp: null, home_mask_m: null, event: id === 'f1' ? d.event : null,
+        started_at: new Date(Date.now() - (Number(id.slice(1)) * 7 + 1) * 3600_000).toISOString() });
+      d.comments = [{ id: 'c9', name: 'ケンタ', avatar_color: 2, text: 'ナイスペース！', mine: false }];
+    }
+    return d;
+  }
   const { data, error } = await supabase.rpc('activity_detail', { act: id });
   if (error) throw error;
   return data as ActivityDetail;
@@ -55,9 +75,19 @@ export async function setLike(activityId: string, on: boolean) {
     const { error } = await supabase.from('cheers').insert({ activity_id: activityId, user_id: me });
     if (error) throw error;
   } else {
-    const { error } = await supabase.from('cheers').delete().eq('activity_id', activityId).eq('user_id', me).is('comment', null);
+    const { error } = await supabase.from('cheers').delete().eq('activity_id', activityId).eq('user_id', me).is('comment', null).is('stamp', null);
     if (error) throw error;
   }
+}
+
+/** 応援スタンプを付ける・外す */
+export async function setStamp(activityId: string, stamp: Stamp, on: boolean) {
+  if (!supabase) return;
+  const me = (await supabase.auth.getUser()).data.user!.id;
+  const { error } = on
+    ? await supabase.from('cheers').insert({ activity_id: activityId, user_id: me, stamp })
+    : await supabase.from('cheers').delete().eq('activity_id', activityId).eq('user_id', me).eq('stamp', stamp);
+  if (error) throw error;
 }
 
 export async function addComment(activityId: string, text: string) {

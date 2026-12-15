@@ -68,7 +68,9 @@ export async function uploadRun(r: RunRecord) {
     const a = analyzeRoute(r.route);
     distance = Math.max(0, distance - a.removedM);
     maxFast = a.maxFastRunS;
-    if (a.thinned.length >= 2) route = { type: 'LineString', coordinates: a.thinned.map((p) => [p.lon, p.lat]) };
+    // 3つ目の値は走り始めからの秒数（区間タイムの計算に使う。保存はしない）
+    const t0 = a.thinned[0]?.t ?? 0;
+    if (a.thinned.length >= 2) route = { type: 'LineString', coordinates: a.thinned.map((p) => [p.lon, p.lat, Math.round((p.t - t0) / 100) / 10]) };
   }
   const { error } = await supabase.rpc('ingest_activity', {
     p_source: r.source,

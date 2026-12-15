@@ -11,6 +11,8 @@ import { type FeedItem, loadFeed, setLike } from '@/features/activity/data';
 import { runTitle } from '@/features/profile/profile-screen';
 import { useAsync } from '@/lib/use-async';
 
+import { WelcomeStrip } from './welcome-strip';
+
 /** S-20 フィード（フォロー中とリーグの人の記録） */
 export function FeedScreen() {
   const { data, error, refreshing, refresh, setData } = useAsync(loadFeed, []);
@@ -30,7 +32,12 @@ export function FeedScreen() {
         keyExtractor={(f) => f.id}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.brand} />}
-        ListHeaderComponent={<ScreenHeader caption="フォロー中とリーグの記録" title="フィード" />}
+        ListHeaderComponent={
+          <View style={{ gap: Space.m }}>
+            <ScreenHeader caption="フォロー中とリーグの記録" title="フィード" />
+            <WelcomeStrip />
+          </View>
+        }
         ListEmptyComponent={
           error ? (
             <EmptyCard title="読み込めませんでした" body="下に引っぱって読み込み直してください。" />

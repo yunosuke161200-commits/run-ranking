@@ -6,13 +6,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconChevronRight } from '@/components/icons';
 import { ScreenHeader } from '@/components/screen-header';
 import { Colors, FontSize, Radius, Space } from '@/constants/theme';
-import { type Metric, type Period, periodCaption } from '@/lib/period';
+import { type Metric, type Period, periodCaption, periodRange } from '@/lib/period';
 
 import { MyRankCard, PeriodMetricBar, Podium, RankList, ScopeSwitch } from './parts';
 import type { RankingRow, Scope } from './types';
 import { useMyLeagues, useRanking } from './use-ranking';
 
 const METRICS: Metric[] = ['distance', 'elevation', 'count'];
+const daysLeftIn = (p: Period) => {
+  const { end, today } = periodRange(p);
+  return Math.round((end.getTime() - today.getTime()) / 86400_000) + 1; // 今日も数える
+};
 
 /** S-10 ランキング */
 export function RankingScreen() {
@@ -81,14 +85,14 @@ export function RankingScreen() {
           <ActivityIndicator color={Colors.brand} style={{ marginTop: Space.xxl }} />
         ) : (
           <>
-            <MyRankCard scopeName={scopeName} rows={rows} metric={metric} />
+            <MyRankCard scopeName={scopeName} rows={rows} metric={metric} daysLeft={daysLeftIn(period)} />
             <Podium rows={rows} metric={metric} onPress={openUser} />
             <RankList rows={rows} metric={metric} onPress={openUser} />
           </>
         )}
 
         <Pressable onPress={() => router.push('/results')} accessibilityRole="button" style={styles.outlineBtn}>
-          <Text style={styles.outlineBtnText}>先週の結果を見る</Text>
+          <Text style={styles.outlineBtnText}>過去の結果を見る</Text>
           <IconChevronRight color={Colors.text} />
         </Pressable>
       </ScrollView>

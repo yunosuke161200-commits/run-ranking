@@ -80,10 +80,26 @@ export function PeriodMetricBar({
   );
 }
 
+/** 今週のライバル：自分のすぐ上の人（1位なら、すぐ下の人） */
+export function rivalOf(rows: RankingRow[]): RankingRow | null {
+  const ranked = rows.filter((r) => r.rank !== null);
+  const i = ranked.findIndex((r) => r.isMe);
+  if (i < 0) return ranked[ranked.length - 1] ?? null;
+  return ranked[i - 1] ?? ranked[i + 1] ?? null;
+}
+
+function RivalTag() {
+  return (
+    <View style={styles.rivalTag}>
+      <Text style={styles.rivalText}>ライバル</Text>
+    </View>
+  );
+}
+
 /** 自分の順位カード（ティールの塊） */
 export function MyRankCard({
-  scopeName, rows, metric,
-}: { scopeName: string; rows: RankingRow[]; metric: Metric }) {
+  scopeName, rows, metric, daysLeft,
+}: { scopeName: string; rows: RankingRow[]; metric: Metric; daysLeft?: number }) {
   const unit = MetricUnits[metric];
   const ranked = rows.filter((r) => r.rank !== null);
   const meIdx = ranked.findIndex((r) => r.isMe);
@@ -98,9 +114,17 @@ export function MyRankCard({
   } else {
     const above = ranked[meIdx - 1];
     const below = ranked[meIdx + 1];
-    up = above ? `${above.name}まで あと${fmt(above.value - ranked[meIdx].value)}` : '1位をキープ中。このまま逃げ切ろう';
+    up = above ? `ライバルの${above.name}まで あと${fmt(above.value - ranked[meIdx].value)}` : '1位をキープ中。このまま逃げ切ろう';
     down = below ? `${below.name}が ${fmt(ranked[meIdx].value - below.value)} 差で追っています` : 'うしろには誰もいません';
   }
+
+  // 残りの日数で割った「1日あたり」で、追いつくまでの道のりを見せる
+  const above = meIdx > 0 ? ranked[meIdx - 1] : meIdx < 0 ? ranked[ranked.length - 1] : null;
+  const gapV = above ? above.value - (me?.value ?? 0) : 0;
+  const chase =
+    above && daysLeft && daysLeft > 0 && metric !== 'count'
+      ? `残り${daysLeft}日。1日 ${formatValue(metric, gapV / daysLeft + (metric === 'distance' ? 100 : 1))}${unit} ずつ走れば${above.name}を抜けます`
+      : null;
 
   return (
     <View
@@ -134,6 +158,7 @@ export function MyRankCard({
           <Text style={styles.gapText}>{down}</Text>
         </View>
       </View>
+      {chase ? <Text style={styles.chase}>{chase}</Text> : null}
     </View>
   );
 }
@@ -143,6 +168,7 @@ const MEDAL_TEXT = [Colors.goldText, Colors.silverText, Colors.bronzeText];
 
 /** 表彰台（上位3人。2位・1位・3位の順に並べる） */
 export function Podium({ rows, metric, onPress }: { rows: RankingRow[]; metric: Metric; onPress: (r: RankingRow) => void }) {
+  const rival = rivalOf(rows);
   const top = rows.filter((r) => r.rank !== null && r.rank <= 3).slice(0, 3);
   if (top.length === 0) return null;
   const order = [top[1], top[0], top[2]];
@@ -166,6 +192,7 @@ export function Podium({ rows, metric, onPress }: { rows: RankingRow[]; metric: 
               <Text style={[styles.podiumName, { color: r.isMe ? Colors.brand : r.nameColor ?? Colors.text }]} numberOfLines={1}>
                 {r.name}
               </Text>
+              {rival?.userId === r.userId ? <RivalTag /> : null}
               <View style={[styles.podiumBar, { height: barH, borderTopColor: MEDAL[idx] }]}>
                 <Text style={[styles.podiumRank, tabular, { color: MEDAL_TEXT[idx] }]}>{r.rank}</Text>
                 <Text style={[styles.podiumValue, tabular]}>
@@ -183,6 +210,7 @@ export function Podium({ rows, metric, onPress }: { rows: RankingRow[]; metric: 
 
 /** 4位以下の一覧。0の人は最後に「まだ走っていません」 */
 export function RankList({ rows, metric, onPress }: { rows: RankingRow[]; metric: Metric; onPress: (r: RankingRow) => void }) {
+  const rival = rivalOf(rows);
   const podiumIds = new Set(rows.filter((r) => r.rank !== null && r.rank <= 3).slice(0, 3).map((r) => r.userId));
   const rest = rows.filter((r) => !podiumIds.has(r.userId));
   if (rest.length === 0) return null;
@@ -215,9 +243,12 @@ export function RankList({ rows, metric, onPress }: { rows: RankingRow[]; metric
                   {r.isMe ? '（あなた）' : ''}
                   {r.simple ? <Text style={styles.simple}>  簡易</Text> : null}
                 </Text>
-                <Text style={styles.rowTitle} numberOfLines={1}>
-                  {none ? 'まだ走っていません' : r.title ?? ' '}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {rival?.userId === r.userId ? <RivalTag /> : null}
+                  <Text style={styles.rowTitle} numberOfLines={1}>
+                    {none ? 'まだ走っていません' : r.title ?? ' '}
+                  </Text>
+                </View>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 2 }}>
                 <Text style={[styles.rowValue, tabular, { color: none ? Colors.textFaint : Colors.text }]}>
@@ -264,6 +295,9 @@ const styles = StyleSheet.create({
   gapRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   gapText: { fontSize: 14, fontWeight: '700', color: Colors.onBrand, flexShrink: 1 },
 
+  chase: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.onBrand, opacity: 0.85, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10, overflow: 'hidden' },
+  rivalTag: { backgroundColor: Colors.brandTint, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  rivalText: { fontSize: 10, fontWeight: '900', color: Colors.brand },
   podium: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
   podiumCol: { flex: 1 },
   podiumInner: { alignItems: 'center', gap: 6 },

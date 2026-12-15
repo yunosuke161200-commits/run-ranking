@@ -4,9 +4,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { IconBell } from '@/components/icons';
 import { Colors, FontSize } from '@/constants/theme';
+import { useUnreadCount } from '@/features/notifications/data';
 
 /** 各タブの上の見出し（小さな説明＋大きな題名＋通知ボタン） */
-export function ScreenHeader({ caption, title, unread = false, right }: { caption?: string; title: string; unread?: boolean; right?: ReactNode }) {
+export function ScreenHeader({ caption, title, right }: { caption?: string; title: string; right?: ReactNode }) {
+  const unread = useUnreadCount() > 0;
   return (
     <View style={styles.row}>
       <View style={{ gap: 2, flex: 1 }}>

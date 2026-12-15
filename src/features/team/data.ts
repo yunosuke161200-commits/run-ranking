@@ -12,7 +12,7 @@ export type Overview = {
 const sample: Overview = {
   league: { id: 'sample', name: '多摩川ランナーズ', area: '二子玉川〜丸子橋', description: '土曜朝7時に二子玉川で練習会。平日は各自で走って、このランキングで競っています。', invite_code: 'tama2026', member_count: 9, my_role: 'admin' },
   goal: {
-    title: '12月の共通目標', metric: 'distance', target: 1000, ends_on: '2026-12-31', reward_points: 200,
+    title: '12月の共通目標', metric: 'distance', target: 900, ends_on: '2026-12-31', reward_points: 200,
     contributions: [
       { name: 'みさき', is_me: false, avatar_color: 1, value: 190.2 }, { name: 'たけし', is_me: false, avatar_color: 0, value: 182.4 },
       { name: 'ゆう', is_me: true, avatar_color: 7, value: 171.0 }, { name: 'ケンタ', is_me: false, avatar_color: 2, value: 150.5 },

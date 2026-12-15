@@ -1,8 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { showDialog } from '@/components/dialog';
 import { Avatar } from '@/components/avatar';
 import { EmptyCard, H2, cardStyle, fmtDuration, fmtKm, fmtPace } from '@/components/ui';
 import { Colors, FontSize, Space, tabular } from '@/constants/theme';
@@ -10,7 +11,9 @@ import { runTitle } from '@/features/profile/profile-screen';
 import { fmtSegTime } from '@/features/team/data';
 import { useAsync } from '@/lib/use-async';
 
-import { type ActivityDetail, addComment, loadActivity, REASON_LABEL, reportActivity, setLike, SOURCE_LABEL } from './data';
+import { blockUser } from '@/features/profile/data';
+
+import { type ActivityDetail, addComment, loadActivity, REASON_LABEL, reportActivity, setLike, setStamp, SOURCE_LABEL, type Stamp, STAMPS } from './data';
 import { RouteMap } from './route-map';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
@@ -93,12 +96,30 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
     if (!text) return;
     setDraft('');
     onChange({ comments: [...a.comments, { id: `tmp${Date.now()}`, name: 'あなた', avatar_color: 7, text, mine: true }] });
-    await addComment(a.id, text).catch(() => Alert.alert('送れませんでした'));
+    await addComment(a.id, text).catch(() => showDialog('送れませんでした'));
+  };
+  const toggleStamp = async (k: Stamp) => {
+    const cur = a.stamps.find((x) => x.stamp === k);
+    const on = !cur?.mine;
+    const next = cur
+      ? a.stamps.map((x) => (x.stamp === k ? { ...x, mine: on, count: x.count + (on ? 1 : -1) } : x)).filter((x) => x.count > 0)
+      : [...a.stamps, { stamp: k, count: 1, mine: true }];
+    onChange({ stamps: next });
+    await setStamp(a.id, k, on).catch(() => onChange({ stamps: a.stamps }));
   };
   const report = () =>
-    Alert.alert('この記録を通報する', '理由を選んでください。管理者に知らせます。', [
-      { text: '乗り物を使っていそう', onPress: () => reportActivity(a.id, 'vehicle').then(() => Alert.alert('通報しました')) },
-      { text: '不適切な内容', onPress: () => reportActivity(a.id, 'inappropriate').then(() => Alert.alert('通報しました')) },
+    showDialog('この記録を通報する', '理由を選んでください。チームの管理者に知らせます。', [
+      { text: '乗り物を使っていそう', onPress: () => reportActivity(a.id, 'vehicle').then(() => showDialog('通報しました', '管理者が確認します。')) },
+      { text: '不適切な内容', onPress: () => reportActivity(a.id, 'inappropriate').then(() => showDialog('通報しました', '管理者が確認します。')) },
+      {
+        text: `${a.name}さんをブロック`,
+        style: 'destructive',
+        onPress: () =>
+          showDialog(`${a.name}さんをブロック`, 'お互いの記録・ルート・応援が見えなくなり、フォローも外れます。設定からいつでも解除できます。', [
+            { text: 'やめる', style: 'cancel' },
+            { text: 'ブロックする', style: 'destructive', onPress: () => blockUser(a.user_id).then(() => router.back()).catch(() => showDialog('ブロックできませんでした')) },
+          ]),
+      },
       { text: 'やめる', style: 'cancel' },
     ]);
 
@@ -121,6 +142,14 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
       <Text style={styles.h1} accessibilityRole="header">
         {runTitle(a.started_at)}
       </Text>
+      {a.event ? (
+        <View style={styles.event}>
+          <Text style={styles.eventTitle}>練習会で走りました</Text>
+          <Text style={styles.eventBody}>
+            {a.event.title}・{a.event.place}・{a.event.runners}人参加
+          </Text>
+        </View>
+      ) : null}
 
       <RouteMap a={a} width={mapWidth} />
 
@@ -207,6 +236,25 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
             }>
             応援
           </H2>
+          <View style={styles.stamps}>
+            {STAMPS.map(({ key, label }) => {
+              const st = a.stamps.find((x) => x.stamp === key);
+              const on = !!st?.mine;
+              return (
+                <Pressable
+                  key={key}
+                  onPress={() => !a.is_me && toggleStamp(key)}
+                  disabled={a.is_me}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${label} ${st?.count ?? 0}件`}
+                  style={[styles.stamp, on && { backgroundColor: Colors.brand, borderColor: Colors.brand }]}>
+                  <Text style={[styles.stampText, on && { color: Colors.onBrand }]}>{label}</Text>
+                  {st?.count ? <Text style={[styles.stampCount, tabular, on && { color: Colors.onBrand }]}>{st.count}</Text> : null}
+                </Pressable>
+              );
+            })}
+          </View>
           {a.comments.map((c) => (
             <View key={c.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
               <Avatar name={c.name} size={32} colorIndex={c.avatar_color} ring={Colors.card} ringWidth={0} />
@@ -267,6 +315,13 @@ const styles = StyleSheet.create({
   segSub: { fontSize: FontSize.tiny, color: Colors.textMuted },
   segTime: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.text },
   pb: { fontSize: FontSize.tiny, fontWeight: '800', color: Colors.onBrand, backgroundColor: Colors.brand, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden' },
+  event: { backgroundColor: Colors.brandTint, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, gap: 2, marginTop: -6 },
+  eventTitle: { fontSize: FontSize.small, fontWeight: '900', color: Colors.brand },
+  eventBody: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
+  stamps: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  stamp: { height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: Colors.line, backgroundColor: Colors.card, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stampText: { fontSize: FontSize.small, fontWeight: '800', color: Colors.text },
+  stampCount: { fontSize: FontSize.small, fontWeight: '800', color: Colors.brand },
   like: { height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   likeText: { fontSize: 14, fontWeight: '700' },
   bubble: { borderTopLeftRadius: 4, borderTopRightRadius: 14, borderBottomLeftRadius: 14, borderBottomRightRadius: 14, paddingVertical: 8, paddingHorizontal: 12, gap: 2, flexShrink: 1 },
