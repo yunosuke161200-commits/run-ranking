@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, Share, StyleSheet, Text, View } from 'rea
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Hero } from '@/components/hero';
 import { IconArrowUp, IconCrown } from '@/components/icons';
 import { Colors, FontSize, Radius, Space, tabular } from '@/constants/theme';
 import { useAsync } from '@/lib/use-async';
@@ -34,7 +35,7 @@ export function RecapScreen() {
       <View style={styles.top}>
         <View style={styles.dots}>
           {slides.map((_, k) => (
-            <View key={k} style={[styles.dot, k <= i && { backgroundColor: Colors.onBrand }]} />
+            <View key={k} style={[styles.dot, k <= i && { backgroundColor: Colors.brand }]} />
           ))}
         </View>
         <Pressable onPress={close} accessibilityRole="button" hitSlop={12}>
@@ -44,10 +45,10 @@ export function RecapScreen() {
 
       <Pressable style={{ flex: 1, justifyContent: 'center' }} onPress={() => !last && setI(i + 1)} accessibilityRole="button" accessibilityLabel="次へ">
         {!r ? (
-          q.error ? <Text style={styles.small}>読み込めませんでした</Text> : <ActivityIndicator color={Colors.onBrand} />
+          q.error ? <Text style={styles.small}>読み込めませんでした</Text> : <ActivityIndicator color={Colors.brand} />
         ) : (
-          <Animated.View key={i} entering={FadeInDown.duration(380)} style={styles.card}>
-            {slides[i]}
+          <Animated.View key={i} entering={FadeInDown.duration(380)}>
+            <Hero style={styles.card}>{slides[i]}</Hero>
           </Animated.View>
         )}
       </Pressable>
@@ -55,16 +56,16 @@ export function RecapScreen() {
       <View style={styles.bottom}>
         {last ? (
           <>
-            <Pressable onPress={share} accessibilityRole="button" style={[styles.btn, { backgroundColor: Colors.onBrand }]}>
-              <Text style={[styles.btnText, { color: Colors.brand }]}>結果を共有する</Text>
+            <Pressable onPress={share} accessibilityRole="button" style={[styles.btn, { backgroundColor: Colors.brand }]}>
+              <Text style={[styles.btnText, { color: Colors.onBrand }]}>結果を共有する</Text>
             </Pressable>
-            <Pressable onPress={close} accessibilityRole="button" style={[styles.btn, { borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' }]}>
+            <Pressable onPress={close} accessibilityRole="button" style={[styles.btn, { borderWidth: 1, borderColor: Colors.line }]}>
               <Text style={styles.btnText}>今週もがんばる</Text>
             </Pressable>
           </>
         ) : (
-          <Pressable onPress={() => setI(i + 1)} accessibilityRole="button" style={[styles.btn, { backgroundColor: Colors.onBrand }]}>
-            <Text style={[styles.btnText, { color: Colors.brand }]}>次へ</Text>
+          <Pressable onPress={() => setI(i + 1)} accessibilityRole="button" style={[styles.btn, { backgroundColor: Colors.brand }]}>
+            <Text style={[styles.btnText, { color: Colors.onBrand }]}>次へ</Text>
           </Pressable>
         )}
       </View>
@@ -90,7 +91,7 @@ function buildSlides(r: Recap) {
         {r.days}日・{r.runs}回走りました
       </Text>
       {r.prev_km > 0 ? (
-        <Text style={[styles.delta, { color: diff >= 0 ? Colors.up : Colors.textMuted }]}>
+        <Text style={[styles.delta, { color: diff >= 0 ? '#B5FFEF' : 'rgba(255,255,255,0.7)' }]}>
           {diff >= 0 ? `前の週より ${diff.toFixed(1)}km 多く走りました` : `前の週より ${(-diff).toFixed(1)}km 少なめでした`}
         </Text>
       ) : null}
@@ -109,8 +110,8 @@ function buildSlides(r: Recap) {
         <Text style={styles.line}>{p.runners}人中</Text>
         {up > 0 ? (
           <View style={styles.upRow}>
-            <IconArrowUp color={Colors.up} />
-            <Text style={[styles.delta, { color: Colors.up }]}>前の週から{up}つ上がりました</Text>
+            <IconArrowUp color="#B5FFEF" />
+            <Text style={[styles.delta, { color: '#B5FFEF' }]}>前の週から{up}つ上がりました</Text>
           </View>
         ) : null}
         {p.rank === 1 ? <Text style={styles.small}>殿堂入りしました。マイページに残ります</Text> : null}
@@ -153,24 +154,24 @@ function Stat({ n, label }: { n: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.brand, paddingHorizontal: Space.l },
+  safe: { flex: 1, backgroundColor: Colors.background, paddingHorizontal: Space.l },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 8 },
   dots: { flex: 1, flexDirection: 'row', gap: 4 },
-  dot: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)' },
-  skip: { color: Colors.onBrand, fontSize: FontSize.small, fontWeight: '800' },
-  card: { backgroundColor: Colors.card, borderRadius: 24, paddingVertical: 36, paddingHorizontal: 24, alignItems: 'center', gap: 10 },
-  kicker: { fontSize: FontSize.small, fontWeight: '800', color: Colors.textMuted, textAlign: 'center' },
-  hero: { fontSize: 72, fontWeight: '900', color: Colors.text, lineHeight: 80 },
-  heroUnit: { fontSize: FontSize.h2, fontWeight: '800', color: Colors.textMuted },
-  line: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.text },
-  delta: { fontSize: FontSize.body, fontWeight: '800', color: Colors.brand, textAlign: 'center' },
+  dot: { flex: 1, height: 4, borderRadius: 2, backgroundColor: Colors.track },
+  skip: { color: Colors.textSub, fontSize: FontSize.small, fontWeight: '800' },
+  card: { borderRadius: 26, paddingVertical: 36, paddingHorizontal: 24, alignItems: 'center', gap: 10 },
+  kicker: { fontSize: FontSize.small, fontWeight: '800', color: 'rgba(255,255,255,0.75)', textAlign: 'center' },
+  hero: { fontSize: 72, fontWeight: '900', color: Colors.onHero, lineHeight: 80 },
+  heroUnit: { fontSize: FontSize.h2, fontWeight: '800', color: 'rgba(255,255,255,0.75)' },
+  line: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.onHero },
+  delta: { fontSize: FontSize.body, fontWeight: '800', color: '#9FF7E6', textAlign: 'center' },
   upRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  small: { fontSize: FontSize.small, color: Colors.textMuted, textAlign: 'center', marginTop: 6 },
+  small: { fontSize: FontSize.small, color: 'rgba(255,255,255,0.75)', textAlign: 'center', marginTop: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
-  stat: { width: '47%', backgroundColor: Colors.background, borderRadius: 14, paddingVertical: 14, alignItems: 'center', gap: 2 },
-  statN: { fontSize: FontSize.h2, fontWeight: '900', color: Colors.brand },
-  statL: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.textMuted },
+  stat: { width: '47%', backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 14, paddingVertical: 14, alignItems: 'center', gap: 2 },
+  statN: { fontSize: FontSize.h2, fontWeight: '900', color: Colors.onHero },
+  statL: { fontSize: FontSize.tiny, fontWeight: '700', color: 'rgba(255,255,255,0.7)' },
   bottom: { gap: 10, paddingBottom: Space.l, paddingTop: Space.l },
   btn: { height: 50, borderRadius: Radius.button, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontSize: FontSize.body, fontWeight: '900', color: Colors.onBrand },
+  btnText: { fontSize: FontSize.body, fontWeight: '900', color: Colors.text },
 });

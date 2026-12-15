@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 
+import { Hero } from '@/components/hero';
 import { Avatar } from '@/components/avatar';
 import { IconArrowDown, IconArrowUp, IconCrown, IconUpDown } from '@/components/icons';
 import { Colors, FontSize, MinTouch, Radius, tabular } from '@/constants/theme';
@@ -127,7 +128,7 @@ export function MyRankCard({
       : null;
 
   return (
-    <View
+    <Hero
       style={styles.myCard}
       accessible
       accessibilityLabel={`${scopeName}でのあなたの順位 ${meIdx >= 0 ? `${ranked[meIdx].rank}位` : 'なし'}、${rows.length}人中。${me ? fmt(me.value) : ''}。${up}。${down}`}>
@@ -150,16 +151,16 @@ export function MyRankCard({
       <View style={styles.myDivider} />
       <View style={{ gap: 6 }}>
         <View style={styles.gapRow}>
-          <IconArrowUp color={Colors.onBrand} />
+          <IconArrowUp color={Colors.onHero} />
           <Text style={styles.gapText}>{up}</Text>
         </View>
         <View style={[styles.gapRow, { opacity: 0.75 }]}>
-          <IconArrowDown color={Colors.onBrand} />
+          <IconArrowDown color={Colors.onHero} />
           <Text style={styles.gapText}>{down}</Text>
         </View>
       </View>
       {chase ? <Text style={styles.chase}>{chase}</Text> : null}
-    </View>
+    </Hero>
   );
 }
 
@@ -232,7 +233,7 @@ export function RankList({ rows, metric, onPress }: { rows: RankingRow[]; metric
               style={({ pressed }) => [
                 styles.row,
                 i > 0 && styles.rowBorder,
-                r.isMe && { backgroundColor: 'rgba(11,127,115,0.08)' },
+                r.isMe && { backgroundColor: 'rgba(34,201,177,0.10)' },
                 pressed && { opacity: 0.7 },
               ]}>
               <Text style={[styles.rowRank, tabular, { color: none ? Colors.textFaint : Colors.textSub }]}>{none ? '' : r.rank}</Text>
@@ -283,19 +284,19 @@ const styles = StyleSheet.create({
   },
   metricText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.text },
 
-  myCard: { backgroundColor: Colors.brand, borderRadius: 20, paddingVertical: 18, paddingHorizontal: 20, gap: 12 },
+  myCard: { borderRadius: 22, paddingVertical: 18, paddingHorizontal: 20, gap: 12 },
   myTop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
-  myCaption: { fontSize: FontSize.small, fontWeight: '700', color: Colors.onBrand, opacity: 0.75 },
+  myCaption: { fontSize: FontSize.small, fontWeight: '700', color: Colors.onHero, opacity: 0.75 },
   baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  myRank: { fontSize: 56, fontWeight: '800', color: Colors.onBrand, lineHeight: 60 },
-  myRankUnit: { fontSize: 20, fontWeight: '900', color: Colors.onBrand },
-  myTotal: { fontSize: 15, fontWeight: '700', color: Colors.onBrand, opacity: 0.75 },
-  myValue: { fontSize: 28, fontWeight: '800', color: Colors.onBrand, lineHeight: 32 },
+  myRank: { fontSize: 56, fontWeight: '800', color: Colors.onHero, lineHeight: 60 },
+  myRankUnit: { fontSize: 20, fontWeight: '900', color: Colors.onHero },
+  myTotal: { fontSize: 15, fontWeight: '700', color: Colors.onHero, opacity: 0.75 },
+  myValue: { fontSize: 28, fontWeight: '800', color: Colors.onHero, lineHeight: 32 },
   myDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.25)' },
   gapRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  gapText: { fontSize: 14, fontWeight: '700', color: Colors.onBrand, flexShrink: 1 },
+  gapText: { fontSize: 14, fontWeight: '700', color: Colors.onHero, flexShrink: 1 },
 
-  chase: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.onBrand, opacity: 0.85, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10, overflow: 'hidden' },
+  chase: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.onHero, opacity: 0.85, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10, overflow: 'hidden' },
   rivalTag: { backgroundColor: Colors.brandTint, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
   rivalText: { fontSize: 10, fontWeight: '900', color: Colors.brand },
   podium: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },

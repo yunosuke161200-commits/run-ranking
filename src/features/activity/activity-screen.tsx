@@ -165,7 +165,7 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
         ))}
       </View>
 
-      <View style={[styles.check, { backgroundColor: ok ? 'rgba(30,158,98,0.10)' : a.status === 'pending' ? 'rgba(255,200,61,0.16)' : 'rgba(214,69,69,0.08)' }]}>
+      <View style={[styles.check, { backgroundColor: ok ? 'rgba(61,220,143,0.12)' : a.status === 'pending' ? 'rgba(255,200,61,0.16)' : 'rgba(255,107,107,0.12)' }]}>
         <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={statusColor} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <Path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" />
           {ok ? <Path d="M8.5 12l2.5 2.5 4.5-5" /> : <Path d="M12 8v5M12 16h.01" />}
@@ -229,7 +229,7 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
                 accessibilityRole="button"
                 accessibilityState={{ selected: a.liked }}
                 accessibilityLabel={`いいね ${a.likes}件`}
-                style={[styles.like, a.liked ? { backgroundColor: 'rgba(214,69,69,0.10)', borderColor: Colors.down } : { backgroundColor: Colors.card, borderColor: Colors.line }]}>
+                style={[styles.like, a.liked ? { backgroundColor: 'rgba(255,107,107,0.14)', borderColor: Colors.down } : { backgroundColor: Colors.card, borderColor: Colors.line }]}>
                 <Heart filled={a.liked} color={a.liked ? Colors.down : Colors.text} />
                 <Text style={[styles.likeText, tabular, { color: a.liked ? Colors.down : Colors.text }]}>{a.likes}</Text>
               </Pressable>
@@ -269,7 +269,7 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
               value={draft}
               onChangeText={setDraft}
               placeholder="ひとこと応援する"
-              placeholderTextColor="#7D8988"
+              placeholderTextColor={Colors.textMuted}
               maxLength={60}
               returnKeyType="send"
               onSubmitEditing={send}
@@ -277,7 +277,7 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
               style={styles.input}
             />
             <Pressable onPress={send} accessibilityRole="button" accessibilityLabel="送る" style={styles.send}>
-              <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+              <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={Colors.onBrand} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
                 <Path d="M5 12h14M13 6l6 6-6 6" />
               </Svg>
             </Pressable>

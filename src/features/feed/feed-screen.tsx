@@ -78,7 +78,7 @@ export function FeedScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: f.liked }}
                 accessibilityLabel={`いいね ${f.likes}件`}
-                style={[styles.like, f.liked ? { borderColor: Colors.down, backgroundColor: 'rgba(214,69,69,0.10)' } : { borderColor: Colors.line }]}>
+                style={[styles.like, f.liked ? { borderColor: Colors.down, backgroundColor: 'rgba(255,107,107,0.14)' } : { borderColor: Colors.line }]}>
                 <Heart filled={f.liked} color={f.liked ? Colors.down : Colors.text} />
                 <Text style={[styles.likeText, tabular, { color: f.liked ? Colors.down : Colors.text }]}>{f.likes}</Text>
               </Pressable>

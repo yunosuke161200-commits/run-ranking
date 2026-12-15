@@ -16,7 +16,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthProvider>
-          <StatusBar style="dark" />
+          <StatusBar style="light" />
           <RootStack />
           <DialogHost />
         </AuthProvider>
@@ -38,6 +38,9 @@ function RootStack() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: Colors.background },
+        headerStyle: { backgroundColor: Colors.background },
+        headerTitleStyle: { color: Colors.text, fontWeight: '800' },
+        headerShadowVisible: false,
       }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />

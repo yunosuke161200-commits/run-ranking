@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Hero } from '@/components/hero';
 import { Avatar } from '@/components/avatar';
 import { IconChevronRight } from '@/components/icons';
 import { Card, EmptyCard, Segmented } from '@/components/ui';
@@ -39,12 +40,14 @@ export function ResultsScreen() {
       </View>
 
       {period === 'week' ? (
-        <Pressable onPress={() => router.push('/recap')} accessibilityRole="button" style={({ pressed }) => [styles.recap, pressed && { opacity: 0.8 }]}>
+        <Pressable onPress={() => router.push('/recap')} accessibilityRole="button" style={({ pressed }) => [pressed && { opacity: 0.8 }]}>
+          <Hero style={styles.recap}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.recapTitle}>先週の結果発表をもう一度見る</Text>
             <Text style={styles.recapSub}>順位・レベル・ミッションを1枚ずつ振り返る</Text>
           </View>
-          <IconChevronRight color={Colors.onBrand} />
+          <IconChevronRight color={Colors.onHero} />
+          </Hero>
         </Pressable>
       ) : null}
 
@@ -112,15 +115,15 @@ const styles = StyleSheet.create({
   content: { padding: Space.l, gap: Space.l, paddingBottom: Space.xxl },
   chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, borderColor: Colors.line, backgroundColor: Colors.card, justifyContent: 'center' },
   chipText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
-  recap: { backgroundColor: Colors.brand, borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  recapTitle: { fontSize: FontSize.body, fontWeight: '900', color: Colors.onBrand },
+  recap: { borderRadius: 18, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  recapTitle: { fontSize: FontSize.body, fontWeight: '900', color: Colors.onHero },
   recapSub: { fontSize: FontSize.tiny, color: 'rgba(255,255,255,0.85)', fontWeight: '700' },
   when: { fontSize: FontSize.small, fontWeight: '800', color: Colors.textMuted },
   rankBadge: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   rankNum: { fontSize: FontSize.h2, fontWeight: '900' },
   place: { fontSize: FontSize.body, fontWeight: '800', color: Colors.text },
   sub: { fontSize: FontSize.small, color: Colors.textSub, fontWeight: '700' },
-  hall: { fontSize: FontSize.tiny, fontWeight: '800', color: Colors.goldText, backgroundColor: '#FFF4D6', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' },
+  hall: { fontSize: FontSize.tiny, fontWeight: '800', color: Colors.goldText, backgroundColor: 'rgba(255,200,61,0.14)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' },
   top: { borderTopWidth: 1, borderTopColor: Colors.track, paddingTop: 10, gap: 8 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   topRank: { width: 16, fontSize: FontSize.body, fontWeight: '900', textAlign: 'center' },

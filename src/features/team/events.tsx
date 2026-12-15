@@ -143,12 +143,12 @@ export function EventsSection({ leagueId }: { leagueId: string }) {
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ flexDirection: 'row', flex: 1, alignItems: 'center' }} accessible accessibilityLabel={`参加 ${e.going_count}人`}>
-                {e.attendees.slice(0, 6).map((a, i) => (
+                {e.attendees.slice(0, 4).map((a, i) => (
                   <View key={i} style={{ marginRight: -8 }}>
                     <Avatar name={a.name} size={30} colorIndex={a.avatar_color} url={a.avatar_url} ring={Colors.card} ringWidth={2} />
                   </View>
                 ))}
-                <Text style={styles.count}>{e.going_count}人が参加</Text>
+                <Text style={styles.count} numberOfLines={1}>{e.going_count}人が参加</Text>
               </View>
               {e.can_edit ? (
                 <Pressable onPress={() => remove(e)} accessibilityRole="button" hitSlop={8}>
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   title: { fontSize: FontSize.body, fontWeight: '800', color: Colors.text },
   place: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
   note: { fontSize: FontSize.small, color: Colors.textMuted, lineHeight: 19 },
-  count: { marginLeft: 14, fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
+  count: { marginLeft: 14, flexShrink: 1, fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
   cancel: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.textMuted, textDecorationLine: 'underline' },
   goBtn: { height: 36, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   goText: { fontSize: FontSize.small, fontWeight: '900' },

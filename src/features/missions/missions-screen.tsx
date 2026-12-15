@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { Hero } from '@/components/hero';
 import { IconChevronRight } from '@/components/icons';
 import { Card, EmptyCard, H2, ProgressBar, Segmented, cardStyle, fmtNum } from '@/components/ui';
 import { Colors, FontSize, Space, tabular } from '@/constants/theme';
@@ -68,10 +69,12 @@ export function MissionsScreen() {
           <>
             <Card style={{ gap: 14, padding: 18 }}>
               <View style={styles.levelRow}>
-                <View style={styles.lvBadge} accessible accessibilityLabel={`レベル${data.level}`}>
+                <Hero style={styles.lvBadge} glow={false}>
+                  <View accessible accessibilityLabel={`レベル${data.level}`} style={{ alignItems: 'center' }}>
                   <Text style={styles.lvSmall}>Lv.</Text>
                   <Text style={[styles.lvNum, tabular]}>{data.level}</Text>
-                </View>
+                  </View>
+                </Hero>
                 <View style={{ flex: 1, gap: 8 }}>
                   <View style={styles.between}>
                     <Text style={styles.levelText}>
@@ -87,9 +90,9 @@ export function MissionsScreen() {
                 </View>
               </View>
               {levelUp ? (
-                <View style={styles.levelUp} accessibilityLiveRegion="polite">
-                  <Text style={styles.levelUpText}>レベルアップ！ Lv.{levelUp} になりました</Text>
-                </View>
+                <Hero style={styles.levelUp}>
+                  <Text style={styles.levelUpText} accessibilityLiveRegion="polite">レベルアップ！ Lv.{levelUp} になりました</Text>
+                </Hero>
               ) : null}
               <View style={styles.pointsRow}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -116,7 +119,7 @@ export function MissionsScreen() {
                     <View key={d} style={styles.dayCol} accessible accessibilityLabel={`${d}曜日 ${done ? '走った' : '走っていない'}`}>
                       <View style={[styles.dayDot, { backgroundColor: done ? Colors.brand : 'transparent', borderColor: done ? Colors.brand : today ? Colors.text : Colors.line }]}>
                         {done ? (
-                          <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+                          <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={Colors.onBrand} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
                             <Path d="M5 12.5l4.5 4.5L19 7.5" />
                           </Svg>
                         ) : null}
@@ -189,13 +192,13 @@ const styles = StyleSheet.create({
   h1: { fontSize: FontSize.h1, fontWeight: '900', color: Colors.text },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   levelRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  lvBadge: { width: 64, height: 64, borderRadius: 18, backgroundColor: Colors.brand, alignItems: 'center', justifyContent: 'center' },
-  lvSmall: { fontSize: FontSize.tiny, fontWeight: '800', color: Colors.onBrand },
-  lvNum: { fontSize: 28, fontWeight: '800', color: Colors.onBrand, lineHeight: 30 },
+  lvBadge: { width: 64, height: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  lvSmall: { fontSize: FontSize.tiny, fontWeight: '800', color: Colors.onHero },
+  lvNum: { fontSize: 28, fontWeight: '800', color: Colors.onHero, lineHeight: 30 },
   levelText: { fontSize: FontSize.body, fontWeight: '700', color: Colors.text },
   xpText: { fontSize: FontSize.small, color: Colors.textMuted, fontWeight: '700' },
-  levelUp: { backgroundColor: Colors.brand, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14 },
-  levelUpText: { color: Colors.onBrand, fontSize: 14, fontWeight: '900' },
+  levelUp: { borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14 },
+  levelUpText: { color: Colors.onHero, fontSize: 14, fontWeight: '900' },
   pointsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: Colors.track, paddingTop: 12 },
   points: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.text },
   link: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -208,7 +211,7 @@ const styles = StyleSheet.create({
   mCard: { borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, gap: 10 },
   mTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   mTitle: { fontSize: FontSize.body, fontWeight: '700', color: Colors.text },
-  tagXp: { fontSize: FontSize.tiny, fontWeight: '800', color: Colors.brand, backgroundColor: 'rgba(11,127,115,0.10)', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' },
+  tagXp: { fontSize: FontSize.tiny, fontWeight: '800', color: Colors.brand, backgroundColor: 'rgba(34,201,177,0.14)', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' },
   tagPt: { fontSize: FontSize.tiny, fontWeight: '800', color: Colors.textSub, backgroundColor: Colors.track, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' },
   claim: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: Colors.brand, justifyContent: 'center' },
   claimText: { color: Colors.onBrand, fontSize: 14, fontWeight: '900' },

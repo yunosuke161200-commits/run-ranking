@@ -1,30 +1,35 @@
 /**
  * デザインの部品（基本設計書 5章、/mnt/project-files/brand/brand.md）
- * ブランド色はティール1色＋白。金銀銅・上下の色は順位の表示だけに使う。
+ * ブランド色はティール1色。黒い背景に白い文字。金銀銅・上下の色は順位の表示だけに使う。
  */
 export const Colors = {
-  brand: '#0B7F73',
-  brandDark: '#09665D',
-  brandTint: '#E3F3F1',
-  background: '#F5F8F8',
-  card: '#FFFFFF',
-  cardBorder: '#E6ECEB',
-  track: '#E9EEEE',
-  line: '#DCE3E2',
-  text: '#16201F',
-  textSub: '#465150',
-  textMuted: '#5E6B6A',
-  textFaint: '#9AA5A4',
-  onBrand: '#FFFFFF',
+  // 黒い背景に、明るいティールを差し色として使う
+  brand: '#22C9B1',
+  brandDark: '#0E8C7E',
+  brandTint: '#0F2A27',
+  background: '#07090A',
+  card: '#121718',
+  cardBorder: '#1F2829',
+  track: '#1C2425',
+  line: '#2A3536',
+  text: '#F3F7F7',
+  textSub: '#C2CCCC',
+  textMuted: '#8D9A9A',
+  textFaint: '#56625F',
+  onBrand: '#032521',
+  // ヒーローカード（グラデーションの面）の上の文字
+  onHero: '#FFFFFF',
+  heroFrom: '#139A89',
+  heroTo: '#062F2B',
   // 順位を伝える色
   gold: '#FFC83D',
   silver: '#A9B4B3',
   bronze: '#E0A070',
-  goldText: '#A6780A',
-  silverText: '#5E6B6A',
-  bronzeText: '#A0622A',
-  up: '#1E9E62',
-  down: '#D64545',
+  goldText: '#FFD46B',
+  silverText: '#C2CCCC',
+  bronzeText: '#EDB083',
+  up: '#3DDC8F',
+  down: '#FF6B6B',
 } as const;
 
 /** アバターの背景に使うカラフルな色 */

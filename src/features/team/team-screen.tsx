@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, StyleS
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { Hero } from '@/components/hero';
 import { Avatar } from '@/components/avatar';
 import { IconCrown } from '@/components/icons';
 import { Card, EmptyCard, H2, PrimaryButton, Segmented, cardStyle, fmtNum } from '@/components/ui';
@@ -93,7 +94,7 @@ function TeamPage({ o }: { o: Overview }) {
       {o.league.description ? <Text style={styles.desc}>{o.league.description}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Pressable onPress={invite} accessibilityRole="button" style={styles.inviteBtn}>
-          <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+          <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={Colors.onBrand} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
             <Path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
             <Path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
           </Svg>
@@ -170,7 +171,7 @@ function TeamPage({ o }: { o: Overview }) {
       {o.checkpoint ? (
         <View style={[cardStyle, styles.spot]}>
           <View style={styles.spotIcon}>
-            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={Colors.onBrand} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
               <Path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11z" />
               <Circle cx={12} cy={10} r={2} />
             </Svg>
@@ -218,7 +219,7 @@ function GoalCard({ g }: { g: NonNullable<Overview['goal']> }) {
   let ci = 0;
   const parts = [
     ...top.map((c) => ({ label: c.is_me ? 'あなた' : c.name, value: Number(c.value), color: c.is_me ? Colors.brand : GOAL_COLORS[ci++] })),
-    ...(others.length ? [{ label: `ほか${others.length}人`, value: others.reduce((a, c) => a + Number(c.value), 0), color: '#C8D1D0' }] : []),
+    ...(others.length ? [{ label: `ほか${others.length}人`, value: others.reduce((a, c) => a + Number(c.value), 0), color: '#4A5656' }] : []),
   ];
   const denom = Math.max(g.target, total);
   return (
@@ -249,7 +250,7 @@ function GoalCard({ g }: { g: NonNullable<Overview['goal']> }) {
       {total >= g.target ? (
         <Text style={[styles.note, { color: Colors.brand, fontWeight: '800' }]}>達成しました。全員に {g.reward_points}pt が入りました</Text>
       ) : total >= g.target * 0.8 ? (
-        <View style={styles.push} accessible>
+        <Hero style={styles.push} glow={false}>
           <Text style={styles.pushTitle}>
             あと {fmtNum(g.target - total)}
             {unit}で全員に {g.reward_points}pt
@@ -259,7 +260,7 @@ function GoalCard({ g }: { g: NonNullable<Overview['goal']> }) {
               ? `メンバー${g.contributions.length}人で、1人1日 ${((g.target - total) / daysLeft(g.ends_on) / Math.max(g.contributions.length, 1)).toFixed(1)}${unit} ずつ。もうひと押しです`
               : '今日が最終日です'}
           </Text>
-        </View>
+        </Hero>
       ) : (
         <Text style={styles.note}>
           あと {fmtNum(g.target - total)}
@@ -317,7 +318,7 @@ const styles = StyleSheet.create({
   chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: Colors.line, backgroundColor: Colors.card, justifyContent: 'center' },
   chipOn: { borderColor: Colors.brand, backgroundColor: Colors.brandTint },
   chipText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
-  teamIcon: { width: 64, height: 64, borderRadius: 18, backgroundColor: '#CFE6F2', alignItems: 'center', justifyContent: 'center' },
+  teamIcon: { width: 64, height: 64, borderRadius: 18, backgroundColor: '#132A33', alignItems: 'center', justifyContent: 'center' },
   teamName: { fontSize: 22, fontWeight: '900', color: Colors.text },
   sub: { fontSize: FontSize.small, color: Colors.textMuted },
   desc: { fontSize: 14, lineHeight: 22, color: Colors.textSub },
@@ -342,8 +343,8 @@ const styles = StyleSheet.create({
   goalBar: { flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', backgroundColor: Colors.track, gap: 2 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6 },
   legendText: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.textSub },
-  push: { backgroundColor: Colors.brand, borderRadius: 12, padding: 12, gap: 2 },
-  pushTitle: { fontSize: FontSize.body, fontWeight: '900', color: Colors.onBrand },
-  pushBody: { fontSize: FontSize.small, fontWeight: '700', color: 'rgba(255,255,255,0.9)' },
+  push: { borderRadius: 14, padding: 12, gap: 2 },
+  pushTitle: { fontSize: FontSize.body, fontWeight: '900', color: Colors.onHero },
+  pushBody: { fontSize: FontSize.small, fontWeight: '700', color: 'rgba(255,255,255,0.85)' },
   input: { height: 48, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line, paddingHorizontal: 14, fontSize: FontSize.body, color: Colors.text, backgroundColor: Colors.card },
 });

@@ -74,7 +74,7 @@ export function DialogHost() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(22,32,31,0.45)', alignItems: 'center', justifyContent: 'center', padding: Space.xl },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center', padding: Space.xl },
   box: { width: '100%', maxWidth: 340, backgroundColor: Colors.card, borderRadius: 20, padding: 20, gap: 10 },
   title: { fontSize: FontSize.h3, fontWeight: '900', color: Colors.text },
   body: { fontSize: FontSize.body, color: Colors.textSub, lineHeight: 22 },

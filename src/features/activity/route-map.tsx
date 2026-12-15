@@ -42,19 +42,19 @@ export function RouteMap({ a, width = W }: { a: ActivityDetail; width?: number }
       <Svg width={width} height={H} accessibilityLabel={a.is_me ? '走ったルート。斜線の円は他の人には見えません' : '走ったルート（スタートとゴールの周りは隠れています）'}>
         <Defs>
           <Pattern id="hatch" width={8} height={8} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <Rect width={8} height={8} fill="#EEF2F2" />
-            <Line x1={0} y1={0} x2={0} y2={8} stroke="#DCE3E2" strokeWidth={3} />
+            <Rect width={8} height={8} fill="#151C1D" />
+            <Line x1={0} y1={0} x2={0} y2={8} stroke="#253031" strokeWidth={3} />
           </Pattern>
         </Defs>
-        <Path d={`M0 ${H * 0.2} L${width} ${H * 0.27} M0 ${H * 0.9} L${width} ${H * 0.82} M${width * 0.22} 0 L${width * 0.28} ${H} M${width * 0.7} 0 L${width * 0.64} ${H}`} stroke="#DDE5E4" strokeWidth={6} />
+        <Path d={`M0 ${H * 0.2} L${width} ${H * 0.27} M0 ${H * 0.9} L${width} ${H * 0.82} M${width * 0.22} 0 L${width * 0.28} ${H} M${width * 0.7} 0 L${width * 0.64} ${H}`} stroke="#1C2526" strokeWidth={6} />
         {maskR > 0 ? (
           <>
             <Circle cx={start[0]} cy={start[1]} r={maskR} fill="url(#hatch)" stroke={Colors.textFaint} strokeDasharray="4 4" />
             <Circle cx={end[0]} cy={end[1]} r={maskR} fill="url(#hatch)" stroke={Colors.textFaint} strokeDasharray="4 4" />
           </>
         ) : null}
-        <Path d={d} stroke={Colors.text} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <Circle cx={end[0]} cy={end[1]} r={7} fill={Colors.brandDark} stroke="#FFFFFF" strokeWidth={2} />
+        <Path d={d} stroke={Colors.brand} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <Circle cx={end[0]} cy={end[1]} r={7} fill={Colors.onHero} stroke={Colors.brand} strokeWidth={2} />
       </Svg>
       <View style={styles.badges}>
         {a.segments.slice(0, 1).map((s) => (
@@ -65,8 +65,8 @@ export function RouteMap({ a, width = W }: { a: ActivityDetail; width?: number }
         ))}
         {a.checkpoints.slice(0, 1).map((c) => (
           <View key={c.name} style={styles.badge}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.brandDark }} />
-            <Text style={[styles.badgeText, { color: Colors.brandDark }]}>スポット：{c.name}</Text>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.onHero }} />
+            <Text style={[styles.badgeText, { color: Colors.text }]}>スポット：{c.name}</Text>
           </View>
         ))}
       </View>
@@ -80,13 +80,13 @@ export function RouteMap({ a, width = W }: { a: ActivityDetail; width?: number }
 }
 
 const styles = StyleSheet.create({
-  mini: { borderRadius: 12, overflow: 'hidden', backgroundColor: '#E8EFEE' },
-  box: { height: H, borderRadius: 16, overflow: 'hidden', backgroundColor: '#E8EFEE' },
+  mini: { borderRadius: 12, overflow: 'hidden', backgroundColor: '#0E1314' },
+  box: { height: H, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0E1314' },
   none: { fontSize: 13, color: Colors.textMuted },
   badges: { position: 'absolute', left: 12, top: 12, gap: 6, alignItems: 'flex-start' },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.92)', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(7,9,10,0.85)', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999 },
   badgeText: { fontSize: 11, fontWeight: '700' },
-  note: { position: 'absolute', left: 12, bottom: 10, fontSize: 11, fontWeight: '700', color: Colors.textSub, backgroundColor: 'rgba(255,255,255,0.92)', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, overflow: 'hidden' },
+  note: { position: 'absolute', left: 12, bottom: 10, fontSize: 11, fontWeight: '700', color: Colors.textSub, backgroundColor: 'rgba(7,9,10,0.85)', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, overflow: 'hidden' },
 });
 
 /** フィードのカード用の小さな地図。幅はカードに合わせて自動で決まる */
@@ -117,9 +117,9 @@ export function MiniRouteMap({ route, height = 140 }: { route: Geo; height?: num
     <View style={[styles.mini, { height }]} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} accessibilityLabel="走ったコース">
       {width > 0 ? (
         <Svg width={width} height={height}>
-          <Path d={`M0 ${height * 0.22} L${width} ${height * 0.3} M0 ${height * 0.86} L${width} ${height * 0.78} M${width * 0.24} 0 L${width * 0.3} ${height} M${width * 0.72} 0 L${width * 0.66} ${height}`} stroke="#DDE5E4" strokeWidth={5} />
+          <Path d={`M0 ${height * 0.22} L${width} ${height * 0.3} M0 ${height * 0.86} L${width} ${height * 0.78} M${width * 0.24} 0 L${width * 0.3} ${height} M${width * 0.72} 0 L${width * 0.66} ${height}`} stroke="#1C2526" strokeWidth={5} />
           <Path d={d} stroke={Colors.brand} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <Circle cx={end[0]} cy={end[1]} r={5.5} fill={Colors.brandDark} stroke="#FFFFFF" strokeWidth={2} />
+          <Circle cx={end[0]} cy={end[1]} r={5.5} fill={Colors.onHero} stroke={Colors.brand} strokeWidth={2} />
         </Svg>
       ) : null}
     </View>
