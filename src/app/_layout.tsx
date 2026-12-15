@@ -62,6 +62,9 @@ function RootStack() {
         <Stack.Screen name="recap" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="welcome" options={{ headerShown: true, title: 'プロフィール', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
         <Stack.Screen name="settings" options={{ headerShown: true, title: '設定', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
+        <Stack.Screen name="teams/index" options={{ headerShown: true, title: 'チーム', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
+        <Stack.Screen name="teams/[id]" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
+        <Stack.Screen name="segment/[id]" options={{ headerShown: true, title: '区間', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
         <Stack.Screen name="admin" options={{ headerShown: true, title: '管理者メニュー', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>

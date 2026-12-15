@@ -1,4 +1,5 @@
 import type { Metric } from '@/lib/period';
+import { followIds, LEAGUE_ID, LEAGUE_NAME, leagueIds, ME, person, rangeOf, standings } from '@/lib/demo-world';
 import { supabase } from '@/lib/supabase';
 
 export type ResultPeriod = 'week' | 'month' | 'year';
@@ -8,38 +9,29 @@ export type Place = {
 };
 export type PeriodResult = { period_start: string; places: Place[] };
 
-const S = (d: number, m: number, y = 2026) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-const top = (rows: [string, number, number][], me = 'ゆう') => rows.map(([name, c, v], i) => ({ name, avatar_color: c, rank: i + 1, value: v * 1000, is_me: name === me }));
-
-/** 見本：多摩川ランナーズの週・月・年 */
-const sample: Record<ResultPeriod, PeriodResult[]> = {
-  week: [
-    { period_start: S(7, 12), places: [
-      { scope: 'league', league_id: 'sample', name: '多摩川ランナーズ', rank: 1, value: 52300, runners: 9, top: top([['ゆう', 7, 52.3], ['たけし', 0, 48.0], ['みさき', 1, 44.1]]) },
-      { scope: 'following', league_id: null, name: 'フォロー中', rank: 2, value: 52300, runners: null, top: null } ] },
-    { period_start: S(30, 11), places: [
-      { scope: 'league', league_id: 'sample', name: '多摩川ランナーズ', rank: 2, value: 46800, runners: 9, top: top([['みさき', 1, 50.2], ['ゆう', 7, 46.8], ['たけし', 0, 45.5]]) },
-      { scope: 'following', league_id: null, name: 'フォロー中', rank: 3, value: 46800, runners: null, top: null } ] },
-    { period_start: S(23, 11), places: [
-      { scope: 'league', league_id: 'sample', name: '多摩川ランナーズ', rank: 4, value: 31000, runners: 8, top: top([['たけし', 0, 55.0], ['みさき', 1, 41.2], ['ケンタ', 2, 33.0]]) } ] },
-    { period_start: S(16, 11), places: [
-      { scope: 'league', league_id: 'sample', name: '多摩川ランナーズ', rank: 3, value: 38500, runners: 8, top: top([['みさき', 1, 47.0], ['たけし', 0, 40.1], ['ゆう', 7, 38.5]]) } ] },
-  ],
-  month: [
-    { period_start: S(1, 11), places: [
-      { scope: 'league', league_id: 'sample', name: '多摩川ランナーズ', rank: 1, value: 198400, runners: 9, top: top([['ゆう', 7, 198.4], ['みさき', 1, 190.0], ['たけし', 0, 176.3]]) },
-      { scope: 'following', league_id: null, name: 'フォロー中', rank: 2, value: 198400, runners: null, top: null } ] },
-    { period_start: S(1, 10), places: [
-      { scope: 'league', league_id: 'sample', name: '多摩川ランナーズ', rank: 2, value: 180200, runners: 7, top: top([['たけし', 0, 201.0], ['ゆう', 7, 180.2], ['みさき', 1, 170.5]]) } ] },
-  ],
-  year: [],
-};
+/** 見本：過去の期間の順位を、記録の一覧から計算する */
+function sampleResults(period: ResultPeriod, metric: Metric): PeriodResult[] {
+  const n = period === 'week' ? 6 : period === 'month' ? 3 : 1;
+  const out: PeriodResult[] = [];
+  for (let i = 1; i <= n; i++) {
+    const { from, to } = rangeOf(period, -i);
+    const places: Place[] = [];
+    for (const [scope, ids, name] of [['league', leagueIds(), LEAGUE_NAME], ['following', followIds(), 'フォロー中']] as const) {
+      const st = standings([...ids], metric, from, to);
+      const me = st.find((r) => r.id === ME);
+      if (!me?.rank) continue;
+      places.push({
+        scope, league_id: scope === 'league' ? LEAGUE_ID : null, name, rank: me.rank, value: me.value, runners: st.filter((r) => r.value > 0).length,
+        top: scope === 'league' ? st.filter((r) => r.rank && r.rank <= 3).map((r) => ({ name: person(r.id)!.name, avatar_color: person(r.id)!.color, rank: r.rank!, value: r.value, is_me: r.id === ME })) : null,
+      });
+    }
+    if (places.length) out.push({ period_start: from, places });
+  }
+  return out;
+}
 
 export async function loadResults(period: ResultPeriod, metric: Metric): Promise<PeriodResult[]> {
-  if (!supabase) {
-    if (metric !== 'distance') return [];
-    return sample[period];
-  }
+  if (!supabase) return sampleResults(period, metric);
   const { data, error } = await supabase.rpc('my_results', { per: period, met: metric });
   if (error) throw error;
   return (data as PeriodResult[]) ?? [];

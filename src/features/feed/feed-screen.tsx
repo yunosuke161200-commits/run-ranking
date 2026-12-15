@@ -9,10 +9,11 @@ import { Colors, Space } from '@/constants/theme';
 import { type FeedItem, loadFeed, setLike } from '@/features/activity/data';
 import { fmtEventDate, loadEvents, setGoing } from '@/features/team/events';
 import { loadMyLeagues, loadOverview } from '@/features/team/data';
+import { searchTeams } from '@/features/teams/data';
 import { useAsync } from '@/lib/use-async';
 
 import { CourseTile, EventCard, KingTile, PersonCard, RunCard, Shelf, TeamTile } from './cards';
-import { FEATURED_TEAMS, followRunner, loadCourses, loadSuggestedRunners } from './data';
+import { followRunner, loadCourses, loadSuggestedRunners } from './data';
 import { loadJoins, sendWelcome } from './joins';
 
 type Filter = 'all' | 'team' | 'following';
@@ -35,6 +36,7 @@ export function FeedScreen() {
   const runners = useAsync(loadSuggestedRunners, []);
   const courses = useAsync(loadCourses, []);
   const joins = useAsync(loadJoins, []);
+  const teams = useAsync(() => searchTeams('', 'all'), []);
 
   const refreshing = feed.refreshing;
   const refresh = () => {
@@ -43,6 +45,7 @@ export function FeedScreen() {
     runners.reload();
     courses.reload();
     joins.reload();
+    teams.reload();
   };
 
   const like = async (f: FeedItem) => {
@@ -59,7 +62,9 @@ export function FeedScreen() {
   const lg = team.data?.league;
   const teamRuns = (feed.data ?? []).filter((f) => lg && f.team_id === lg.id);
   const otherRuns = (feed.data ?? []).filter((f) => !lg || f.team_id !== lg.id);
-  const latest = filter === 'following' ? otherRuns : feed.data ?? [];
+  // はじめてのランは先頭に出して、応援が集まるようにする
+  const firstFirst = (l: FeedItem[]) => [...l.filter((f) => f.first_run), ...l.filter((f) => !f.first_run)];
+  const latest = firstFirst(filter === 'following' ? otherRuns : feed.data ?? []);
   const routeOf = (id: string) => courses.data?.find((c) => c.id === id)?.route ?? null;
 
   return (
@@ -147,17 +152,23 @@ export function FeedScreen() {
         ) : null}
 
         {filter === 'all' ? (
-          <Shelf title="今注目のチーム">
-            {FEATURED_TEAMS.map((t) => (
-              <TeamTile key={t.id} t={t} />
-            ))}
-          </Shelf>
+          teams.data && teams.data.length > 0 ? (
+            <Shelf title="チームを探す" action="すべて見る" onAction={() => router.push('/teams')}>
+              {teams.data.slice(0, 8).map((t) => (
+                <TeamTile
+                  key={t.id}
+                  t={{ id: t.id, name: t.name, members: t.member_count, tag: t.beginner_welcome ? '初心者歓迎' : t.join_mode === 'open' ? 'すぐ参加できる' : `全体${t.rank ?? '-'}位`, trend: `1人 ${t.week_avg_km.toFixed(1)}km/週` }}
+                  onPress={() => router.push({ pathname: '/teams/[id]', params: { id: t.id } })}
+                />
+              ))}
+            </Shelf>
+          ) : null
         ) : null}
 
         {show('team') && courses.data && courses.data.length > 0 ? (
           <Shelf title="おすすめのコース">
             {courses.data.map((c) => (
-              <CourseTile key={c.id} c={c} />
+              <CourseTile key={c.id} c={c} onPress={() => router.push({ pathname: '/segment/[id]', params: { id: c.id } })} />
             ))}
           </Shelf>
         ) : null}
@@ -165,7 +176,7 @@ export function FeedScreen() {
         {show('team') && team.data && team.data.segments.length > 0 ? (
           <Shelf title="区間王" action="チームへ" onAction={() => router.push('/team')}>
             {team.data.segments.map((s) => (
-              <KingTile key={s.id} id={s.id} name={s.name} king={s.king?.name ?? null} time={s.king?.time ?? null} route={routeOf(s.id)} />
+              <KingTile key={s.id} id={s.id} name={s.name} king={s.king?.name ?? null} time={s.king?.time ?? null} route={routeOf(s.id)} onPress={() => router.push({ pathname: '/segment/[id]', params: { id: s.id } })} />
             ))}
           </Shelf>
         ) : null}
@@ -179,7 +190,7 @@ export function FeedScreen() {
                   key={e.id}
                   id={e.id}
                   md={d.md}
-                  sub={`${d.dow} ${d.hm}・${e.going_count}人が参加`}
+                  sub={`${d.dow} ${d.hm}・${e.going_count}人が参加${e.beginner_ok ? "・初心者OK" : ""}`}
                   title={e.title}
                   going={e.going}
                   onToggle={async () => {

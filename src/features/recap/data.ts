@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { isoDate, periodRange } from '@/lib/period';
+import { LEAGUE_NAME, leagueIds, ME, rangeOf, standings, totals } from '@/lib/demo-world';
 import { supabase } from '@/lib/supabase';
 
 export type Recap = {
@@ -9,10 +10,20 @@ export type Recap = {
   places: { name: string; rank: number; value: number; runners: number; prev_rank: number | null }[];
 };
 
-const sample: Recap = {
-  week_start: '', km: 52.3, runs: 6, days: 5, prev_km: 46.8, xp: 820, level: 14, level_ups: 1, missions: 5, points: 260, cheers: 31, pbs: 2,
-  places: [{ name: '多摩川ランナーズ', rank: 1, value: 52300, runners: 9, prev_rank: 2 }],
-};
+/** 見本：先週の自分の記録と順位（ランキングと同じ計算） */
+function sampleRecap(): Recap {
+  const w = rangeOf('week', -1);
+  const pw = rangeOf('week', -2);
+  const t = totals(ME, w.from, w.to);
+  const st = standings(leagueIds(), 'distance', w.from, w.to);
+  const prev = standings(leagueIds(), 'distance', pw.from, pw.to).find((r) => r.id === ME);
+  const me = st.find((r) => r.id === ME);
+  return {
+    week_start: w.from, km: Math.floor(t.distanceM / 100) / 10, runs: t.count, days: t.days, prev_km: Math.floor(totals(ME, pw.from, pw.to).distanceM / 100) / 10,
+    xp: 820, level: 14, level_ups: 1, missions: 5, points: 260, cheers: 31, pbs: 2,
+    places: me?.rank ? [{ name: LEAGUE_NAME, rank: me.rank, value: me.value, runners: st.filter((r) => r.value > 0).length, prev_rank: prev?.rank ?? null }] : [],
+  };
+}
 
 /** 先週（月〜日）の始まりの日 */
 export function lastWeekStart() {
@@ -21,7 +32,7 @@ export function lastWeekStart() {
 }
 
 export async function loadRecap(): Promise<Recap> {
-  if (!supabase) return { ...sample, week_start: lastWeekStart() };
+  if (!supabase) return sampleRecap();
   const { data, error } = await supabase.rpc('weekly_recap');
   if (error) throw error;
   const r = data as Recap;
@@ -30,10 +41,17 @@ export async function loadRecap(): Promise<Recap> {
 
 const KEY = 'recap-seen';
 
-/** 今週まだ結果発表を見ていなければtrue（週の最初にアプリを開いたとき1回だけ出す） */
+/**
+ * 今週まだ結果発表を見ていなければtrue（週の最初にアプリを開いたとき1回だけ出す）。
+ * 先週1回も走っていない人（はじめたばかりの人など）には出さない
+ */
 export async function shouldShowRecap() {
   try {
-    return (await AsyncStorage.getItem(KEY)) !== lastWeekStart();
+    if ((await AsyncStorage.getItem(KEY)) === lastWeekStart()) return false;
+    const r = await loadRecap();
+    if (r.runs > 0) return true;
+    await markRecapSeen();
+    return false;
   } catch {
     return false;
   }

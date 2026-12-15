@@ -21,6 +21,8 @@ export type RankingRow = {
   delta: number | null;
   simple: boolean;
   isMe: boolean;
+  /** 走り始めて4週間以内（順位を付けず「新人」と出す） */
+  rookie?: boolean;
 };
 
 export type League = { id: string; name: string };

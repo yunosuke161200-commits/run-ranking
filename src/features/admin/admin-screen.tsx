@@ -82,6 +82,9 @@ function Reports({ list, reload }: { list: Report[] | null; reload: () => void }
               <Text style={styles.link}>記録を見る</Text>
             </Pressable>
           ) : null}
+          {r.activity_status === 'pending' ? (
+            <Text style={styles.sub}>自動チェックで保留にしています。いまは順位に入っていません。「問題なし」を押すと順位に入ります。</Text>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => dismissReport(r).then(reload)} accessibilityRole="button" style={[styles.ghost, { flex: 1 }]}>
               <Text style={styles.ghostText}>問題なし</Text>

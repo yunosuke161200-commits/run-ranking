@@ -48,7 +48,7 @@ export function ProfileScreen({ userId }: { userId?: string }) {
                 <Text style={styles.hiddenText}>
                   {data.follow_status === 'pending'
                     ? `申請しました。${data.name}さんが承認すると記録とルートが見えます`
-                    : 'フォローを申請して承認されると、記録とルートが見えるようになります。同じリーグのメンバーなら申請なしで見えます'}
+                    : 'フォローを申請して承認されると、記録とルートが見えるようになります。同じチームのメンバーなら申請なしで見えます'}
                 </Text>
               </Card>
             ) : (
@@ -118,8 +118,11 @@ export function ProfileScreen({ userId }: { userId?: string }) {
 }
 
 /** 時刻からの記録の呼び名（例：朝ラン） */
-export function runTitle(iso: string) {
+export function runTitle(iso: string, distanceM?: number, elevationM?: number) {
+  // 1kmあたり40m以上登っていれば山道とみなす
+  if (distanceM && elevationM && distanceM >= 3000 && elevationM / (distanceM / 1000) >= 40) return 'トレイルラン';
   const h = new Date(new Date(iso).getTime() + 9 * 3600_000).getUTCHours();
+  if (h < 4) return '深夜ラン';
   if (h < 10) return '朝ラン';
   if (h < 15) return '昼ラン';
   if (h < 18) return '夕方ラン';

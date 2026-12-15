@@ -1,3 +1,5 @@
+import { SEGMENT_NAMES, SEGMENT_TIMES } from '@/features/segment/data';
+import { allRuns, findRun, FOLLOWING, LEAGUE_ID, LEAGUE_NAME, leagueIds, ME, person, runsOf } from '@/lib/demo-world';
 import { supabase } from '@/lib/supabase';
 
 export type Geo = { type: 'LineString'; coordinates: number[][] } | { type: 'MultiLineString'; coordinates: number[][][] } | null;
@@ -25,6 +27,8 @@ export type FeedItem = {
   id: string; user_id: string; nickname: string; avatar_color: number; avatar_url: string | null; started_at: string;
   distance_m: number; duration_s: number; elevation_gain_m: number; check_kind: string; likes: number; comments: number; liked: boolean; route: Geo;
   team_id: string | null; team: string | null;
+  /** その人のはじめての記録（フィードで目立たせて応援を集める） */
+  first_run?: boolean;
 };
 
 /** 試作の地図に近い見本のルート（多摩川沿い） */
@@ -51,19 +55,47 @@ const sampleDetail: ActivityDetail = {
   ],
 };
 
-export async function loadActivity(id: string): Promise<ActivityDetail> {
-  if (!supabase) {
+const hashOf = (s: string) => {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+};
+
+/** 見本：記録の一覧から記録の詳細を作る */
+function sampleActivity(id: string): ActivityDetail {
+  if (id === 'held-u4') {
+    // 自動チェックで保留になった記録（ランキングには入っていない）
     const d = structuredClone(sampleDetail);
-    // フィードから開いた他の人の記録（見本）
-    const other: Record<string, [string, number, number, number]> = { f0: ['たけし', 0, 12000, 3480], f1: ['みさき', 1, 8000, 2520], f3: ['ケンタ', 2, 15000, 4500], f4: ['さとみ', 3, 6200, 2100] };
-    const o = other[id];
-    if (o) {
-      Object.assign(d, { id, user_id: `u-${id}`, is_me: false, name: o[0], avatar_color: o[1], distance_m: o[2], duration_s: o[3], title: null, xp: null, home_mask_m: null, event: id === 'f1' ? d.event : null,
-        started_at: new Date(Date.now() - (Number(id.slice(1)) * 7 + 1) * 3600_000).toISOString() });
-      d.comments = [{ id: 'c9', name: 'ケンタ', avatar_color: 2, text: 'ナイスペース！', mine: false }];
-    }
-    return d;
+    return { ...d, id, user_id: 'u4', is_me: false, name: 'ケンタ', avatar_color: 2, title: null, xp: null, home_mask_m: null,
+      started_at: new Date(Date.now() - 20 * 3600_000).toISOString(), distance_m: 15000, duration_s: 2400, elevation_gain_m: 31,
+      status: 'pending', status_reason: 'pace', segments: [], checkpoints: [], event: null, stamps: [], likes: 0, comments: [] };
   }
+  const r = findRun(id) ?? runsOf(ME)[0];
+  const p = person(r.userId)!;
+  const d = structuredClone(sampleDetail);
+  const isMe = r.userId === ME;
+  const board = (seg: string) => SEGMENT_TIMES[seg] ?? [];
+  // 練習会の日（土曜の朝）に走った記録だけ「練習会で走りました」を付ける
+  const j = new Date(new Date(r.startedAt).getTime() + 9 * 3600_000);
+  const onEvent = p.league && j.getUTCDay() === 6 && j.getUTCHours() < 10;
+  Object.assign(d, {
+    id: r.id, user_id: r.userId, is_me: isMe, started_at: r.startedAt, duration_s: r.durationS, distance_m: r.distanceM, elevation_gain_m: r.elevationM,
+    name: p.name, avatar_color: p.color, title: p.title, xp: isMe ? 60 + Math.round(r.durationS / 60) : null, home_mask_m: isMe ? 500 : null,
+    route: hashOf(r.id) % 2 ? sampleRoute : sampleFeedRoutes[hashOf(r.id) % sampleFeedRoutes.length],
+    segments: r.segments.map((sid) => {
+      const b = board(sid);
+      const mine = b.find((x) => x[0] === r.userId);
+      return { name: SEGMENT_NAMES[sid], time: mine?.[3] ?? 0, rank: mine ? b.indexOf(mine) + 1 : b.length, runners: b.length, king: b[0]?.[1] ?? null, pb: isMe && sid === 's1' && r.id === runsOf(ME)[0].id };
+    }).filter((x) => x.time > 0),
+    checkpoints: r.distanceM >= 8000 && p.league ? [{ name: '丸子橋', bonus: 50 }] : [],
+    event: onEvent ? { title: '土曜朝練 15km', place: '二子玉川駅 東口', runners: 6 } : null,
+  });
+  if (!isMe) d.comments = [{ id: 'c9', name: 'ケンタ', avatar_color: 2, text: 'ナイスペース！', mine: false }];
+  return d;
+}
+
+export async function loadActivity(id: string): Promise<ActivityDetail> {
+  if (!supabase) return sampleActivity(id);
   const { data, error } = await supabase.rpc('activity_detail', { act: id });
   if (error) throw error;
   return data as ActivityDetail;
@@ -121,14 +153,19 @@ const sampleFeedRoutes: Geo[] = [
 
 export async function loadFeed(): Promise<FeedItem[]> {
   if (!supabase) {
-    const names = [['たけし', 0, 12000, 3480], ['みさき', 1, 8000, 2520], ['ゆう', 7, 10200, 3168], ['ケンタ', 2, 15000, 4500], ['さとみ', 3, 6200, 2100], ['はるか', 4, 14000, 3850], ['りょう', 6, 5000, 1470], ['こうじ', 5, 7400, 2472]] as const;
-    return names.map(([n, c, d, t], i) => ({
-      id: `f${i}`, user_id: `u${i}`, nickname: n, avatar_color: c, avatar_url: null,
-      started_at: new Date(Date.now() - (i * 7 + 1) * 3600_000).toISOString(), distance_m: d, duration_s: t,
-      elevation_gain_m: 40 + i * 12, check_kind: i === 4 ? 'simple' : 'full', likes: Math.max(12 - i * 2, 1) + (i > 4 ? 6 : 0), comments: 2 - (i % 3), liked: i === 1,
-      route: sampleFeedRoutes[i % sampleFeedRoutes.length],
-      team_id: i === 4 ? 't-other' : i === 1 ? null : 'sample', team: i === 4 ? '世田谷ジョグ部' : i === 1 ? null : '多摩川ランナーズ',
-    }));
+    // チームの仲間とフォロー中の人の最近の記録（自分のも含む）
+    const ids = new Set([...leagueIds(), ...FOLLOWING]);
+    return allRuns().filter((r) => ids.has(r.userId)).slice(0, 10).map((r, i) => {
+      const p = person(r.userId)!;
+      return {
+        id: r.id, user_id: r.userId, nickname: p.name, avatar_color: p.color, avatar_url: null, started_at: r.startedAt,
+        distance_m: r.distanceM, duration_s: r.durationS, elevation_gain_m: r.elevationM, check_kind: 'full',
+        likes: 3 + (hashOf(r.id) % 12), comments: hashOf(r.id) % 3, liked: i === 1,
+        route: sampleFeedRoutes[hashOf(r.id) % sampleFeedRoutes.length],
+        team_id: p.league ? LEAGUE_ID : null, team: p.league ? LEAGUE_NAME : null,
+        first_run: p.since !== undefined && runsOf(r.userId).at(-1)?.id === r.id,
+      };
+    });
   }
   const { data, error } = await supabase.rpc('feed', { before: null, max_rows: 30 });
   if (error) throw error;
@@ -138,7 +175,10 @@ export async function loadFeed(): Promise<FeedItem[]> {
 export const SOURCE_LABEL: Record<string, string> = { healthkit: 'ヘルスケア', health_connect: 'ヘルスコネクト', coros: 'COROS' };
 export const REASON_LABEL: Record<string, string> = {
   manual: '手入力の記録は順位に入りません',
-  pace: 'ペースが速すぎるため、乗り物の可能性があると判定しました',
+  pace: 'この距離では世界記録より速いペースのため保留にしました。管理者が確認すると順位に入ります',
+  outlier: 'ふだんのペースより大きく速いため保留にしました。管理者が確認すると順位に入ります',
+  vehicle_part: '乗り物に乗っていたと思われる部分を、距離と時間から除きました。残りは順位に入っています',
+  elevation_cap: '登りの速さが人の限界を超えている部分があったため、その分の獲得標高を数えていません',
   cadence: 'ペースに対して歩数が少ないため、乗り物の可能性があると判定しました',
   heart_rate: '心拍が低めのため、管理者が確認中です',
   duplicate: '同じ時間帯に別の記録があるため、こちらは数えていません',

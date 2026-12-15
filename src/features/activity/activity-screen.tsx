@@ -37,7 +37,7 @@ export function ActivityScreen() {
   const { data, error, setData } = useAsync(() => loadActivity(id), [id]);
   const { width } = useWindowDimensions();
 
-  const share = () => data && Share.share({ message: `${runTitle(data.started_at)} ${fmtKm(data.distance_m)}km・${fmtDuration(data.duration_s)}（ランキングラン）` });
+  const share = () => data && Share.share({ message: `${runTitle(data.started_at, data.distance_m, data.elevation_gain_m)} ${fmtKm(data.distance_m)}km・${fmtDuration(data.duration_s)}（ランキングラン）` });
 
   return (
     <>
@@ -140,7 +140,7 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
         </View>
       </Pressable>
       <Text style={styles.h1} accessibilityRole="header">
-        {runTitle(a.started_at)}
+        {runTitle(a.started_at, a.distance_m, a.elevation_gain_m)}
       </Text>
       {a.event ? (
         <View style={styles.event}>

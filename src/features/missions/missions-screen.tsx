@@ -8,7 +8,7 @@ import { Hero } from '@/components/hero';
 import { IconChevronRight } from '@/components/icons';
 import { Card, EmptyCard, H2, ProgressBar, Segmented, cardStyle, fmtNum } from '@/components/ui';
 import { Colors, FontSize, Space, tabular } from '@/constants/theme';
-import { periodRange } from '@/lib/period';
+import { daysLeft, periodRange } from '@/lib/period';
 import { useAsync } from '@/lib/use-async';
 
 import { claimMission, loadMissions, type Mission, missionTitle, missionUnit, needXp } from './data';
@@ -17,8 +17,9 @@ const DAYS = ['月', '火', '水', '木', '金', '土', '日'];
 type Tab = 'daily' | 'weekly' | 'monthly';
 
 function resetText(tab: Tab) {
-  const { end, today } = periodRange(tab === 'daily' ? 'day' : tab === 'weekly' ? 'week' : 'month');
-  const left = Math.round((end.getTime() - today.getTime()) / 86400_000);
+  const per = tab === 'daily' ? 'day' : tab === 'weekly' ? 'week' : 'month';
+  const { end } = periodRange(per);
+  const left = daysLeft(per);
   if (tab === 'daily') {
     const now = new Date(Date.now() + 9 * 3600_000);
     return `あと${24 - now.getUTCHours()}時間で入れ替わります`;
