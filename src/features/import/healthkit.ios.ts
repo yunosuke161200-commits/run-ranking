@@ -1,0 +1,70 @@
+import {
+  queryQuantitySamples,
+  queryWorkoutSamples,
+  requestAuthorization,
+  WorkoutActivityType,
+} from '@kingstinct/react-native-healthkit';
+
+import type { RunRecord } from './common';
+
+const READ = [
+  'HKWorkoutTypeIdentifier',
+  'HKWorkoutRouteTypeIdentifier',
+  'HKQuantityTypeIdentifierDistanceWalkingRunning',
+  'HKQuantityTypeIdentifierStepCount',
+  'HKQuantityTypeIdentifierHeartRate',
+  'HKQuantityTypeIdentifierRestingHeartRate',
+] as const;
+
+export const available = true;
+
+/** ヘルスケアの読み取り許可を求める（S-01、S-55） */
+export async function requestHealthPermission() {
+  return requestAuthorization({ toRead: READ });
+}
+
+/** since以降のランニングを読む */
+export async function readRuns(since: Date): Promise<RunRecord[]> {
+  const workouts = await queryWorkoutSamples({
+    limit: 0,
+    ascending: true,
+    filter: { workoutActivityType: WorkoutActivityType.running, date: { startDate: since } },
+  });
+  const out: RunRecord[] = [];
+  for (const w of workouts) {
+    const start = new Date(w.startDate);
+    const end = new Date(w.endDate);
+    const minutes = Math.max((end.getTime() - start.getTime()) / 60000, 1 / 60);
+    const meta = (w.metadata ?? {}) as Record<string, unknown>;
+    const elev = meta.HKElevationAscended as { quantity: number; unit: string } | undefined;
+    const [steps, hr, routes] = await Promise.all([
+      w.getStatistic('HKQuantityTypeIdentifierStepCount', 'count').catch(() => undefined),
+      w.getStatistic('HKQuantityTypeIdentifierHeartRate', 'count/min').catch(() => undefined),
+      w.getWorkoutRoutes().catch(() => []),
+    ]);
+    const stepCount = steps?.sumQuantity?.quantity ?? null;
+    const distanceM =
+      w.totalDistance?.unit === 'km' ? w.totalDistance.quantity * 1000 : w.totalDistance?.unit === 'mi' ? w.totalDistance.quantity * 1609.344 : w.totalDistance?.quantity ?? 0;
+    const route = routes.flatMap((r) => r.locations.map((l) => ({ lat: l.latitude, lon: l.longitude, t: new Date(l.date).getTime() })));
+    out.push({
+      source: 'healthkit',
+      sourceId: w.uuid,
+      startedAt: start,
+      endedAt: end,
+      distanceM,
+      elevationM: elev ? (elev.unit === 'cm' ? elev.quantity / 100 : elev.quantity) : 0,
+      avgCadence: stepCount !== null ? stepCount / minutes : null,
+      avgHr: hr?.averageQuantity?.quantity ?? null,
+      steps: stepCount,
+      isManual: meta.HKWasUserEntered === true,
+      route: route.length ? route : null,
+    });
+  }
+  return out;
+}
+
+/** 安静時心拍（不正チェックの基準に使う） */
+export async function readRestingHr(): Promise<number | null> {
+  const s = await queryQuantitySamples('HKQuantityTypeIdentifierRestingHeartRate', { limit: 1, ascending: false, unit: 'count/min' }).catch(() => []);
+  return s[0]?.quantity ?? null;
+}
