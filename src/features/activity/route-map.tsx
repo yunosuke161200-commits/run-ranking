@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
 
-import type { ActivityDetail } from './data';
+import type { ActivityDetail, Geo } from './data';
 
 const W = 358;
 const H = 220;
@@ -79,6 +80,7 @@ export function RouteMap({ a, width = W }: { a: ActivityDetail; width?: number }
 }
 
 const styles = StyleSheet.create({
+  mini: { borderRadius: 12, overflow: 'hidden', backgroundColor: '#E8EFEE' },
   box: { height: H, borderRadius: 16, overflow: 'hidden', backgroundColor: '#E8EFEE' },
   none: { fontSize: 13, color: Colors.textMuted },
   badges: { position: 'absolute', left: 12, top: 12, gap: 6, alignItems: 'flex-start' },
@@ -86,3 +88,40 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 11, fontWeight: '700' },
   note: { position: 'absolute', left: 12, bottom: 10, fontSize: 11, fontWeight: '700', color: Colors.textSub, backgroundColor: 'rgba(255,255,255,0.92)', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, overflow: 'hidden' },
 });
+
+/** フィードのカード用の小さな地図。幅はカードに合わせて自動で決まる */
+export function MiniRouteMap({ route, height = 140 }: { route: Geo; height?: number }) {
+  const [width, setWidth] = useState(0);
+  const lines: number[][][] = !route ? [] : route.type === 'LineString' ? [route.coordinates] : route.coordinates;
+  const pts = lines.flat();
+  if (pts.length < 2) return null;
+  let d = '';
+  let end = [0, 0];
+  if (width > 0) {
+    const pad = 18;
+    const lat0 = pts.reduce((sum, p) => sum + p[1], 0) / pts.length;
+    const kx = Math.cos((lat0 * Math.PI) / 180) * 111_320;
+    const ky = 110_540;
+    const xs = pts.map((p) => p[0] * kx);
+    const ys = pts.map((p) => p[1] * ky);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const scale = Math.min((width - pad * 2) / Math.max(maxX - minX, 1), (height - pad * 2) / Math.max(maxY - minY, 1));
+    const ox = (width - (maxX - minX) * scale) / 2;
+    const oy = (height - (maxY - minY) * scale) / 2;
+    const proj = (p: number[]) => [ox + (p[0] * kx - minX) * scale, height - (oy + (p[1] * ky - minY) * scale)];
+    d = lines.map((l) => l.map((p, i) => `${i ? 'L' : 'M'}${proj(p).map((v) => v.toFixed(1)).join(' ')}`).join(' ')).join(' ');
+    const last = lines[lines.length - 1];
+    end = proj(last[last.length - 1]);
+  }
+  return (
+    <View style={[styles.mini, { height }]} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} accessibilityLabel="走ったコース">
+      {width > 0 ? (
+        <Svg width={width} height={height}>
+          <Path d={`M0 ${height * 0.22} L${width} ${height * 0.3} M0 ${height * 0.86} L${width} ${height * 0.78} M${width * 0.24} 0 L${width * 0.3} ${height} M${width * 0.72} 0 L${width * 0.66} ${height}`} stroke="#DDE5E4" strokeWidth={5} />
+          <Path d={d} stroke={Colors.brand} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <Circle cx={end[0]} cy={end[1]} r={5.5} fill={Colors.brandDark} stroke="#FFFFFF" strokeWidth={2} />
+        </Svg>
+      ) : null}
+    </View>
+  );
+}

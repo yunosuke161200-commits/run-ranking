@@ -8,6 +8,7 @@ import { EmptyCard, cardStyle, fmtDuration, fmtKm, fmtPace, fmtWhen } from '@/co
 import { Colors, FontSize, Space, tabular } from '@/constants/theme';
 import { Heart } from '@/features/activity/activity-screen';
 import { type FeedItem, loadFeed, setLike } from '@/features/activity/data';
+import { MiniRouteMap } from '@/features/activity/route-map';
 import { runTitle } from '@/features/profile/profile-screen';
 import { useAsync } from '@/lib/use-async';
 
@@ -69,6 +70,7 @@ export function FeedScreen() {
               <Stat label="時間" value={fmtDuration(f.duration_s)} />
               <Stat label="ペース" value={fmtPace(f.duration_s, f.distance_m)} unit="/km" />
             </View>
+            <MiniRouteMap route={f.route} />
             <View style={styles.actions}>
               <Pressable
                 onPress={() => like(f)}
