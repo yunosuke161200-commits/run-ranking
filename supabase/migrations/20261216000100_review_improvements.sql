@@ -114,8 +114,8 @@ begin
     st := 'pending'; why := 'heart_rate';
   end if;
 
-  if coalesce(p_vehicle_m, 0) > 0 then nts := nts || 'vehicle_part'; end if;
-  if coalesce(p_elevation_gain_m, 0) > greatest(dur, 60) / 3600.0 * 2000 then nts := nts || 'elevation_cap'; end if;
+  if coalesce(p_vehicle_m, 0) > 0 then nts := array_append(nts, 'vehicle_part'); end if;
+  if coalesce(p_elevation_gain_m, 0) > greatest(dur, 60) / 3600.0 * 2000 then nts := array_append(nts, 'elevation_cap'); end if;
 
   select * into dup from public.activities x
    where x.user_id = uid and x.status <> 'excluded'
