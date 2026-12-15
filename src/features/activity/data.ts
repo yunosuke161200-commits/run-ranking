@@ -16,6 +16,8 @@ export type ActivityDetail = {
   stamps: { stamp: Stamp; count: number; mine: boolean }[];
   event: { title: string; place: string; runners: number } | null;
   comments: { id: string; name: string; avatar_color: number; text: string; mine: boolean }[];
+  /** 順位には入ったが一部を調整した記録のお知らせ（vehicle_part / elevation_cap） */
+  notes?: string[];
 };
 
 export type Stamp = 'nice' | 'otsukare' | 'sugoi' | 'fight';
@@ -96,9 +98,14 @@ function sampleActivity(id: string): ActivityDetail {
 
 export async function loadActivity(id: string): Promise<ActivityDetail> {
   if (!supabase) return sampleActivity(id);
-  const { data, error } = await supabase.rpc('activity_detail', { act: id });
+  const [{ data, error }, extra] = await Promise.all([
+    supabase.rpc('activity_detail', { act: id }),
+    supabase.rpc('activity_detail_extra', { act: id }),
+  ]);
   if (error) throw error;
-  return data as ActivityDetail;
+  const d = data as ActivityDetail;
+  const x = (extra.data ?? null) as { notes: string[] | null; title: string | null } | null;
+  return { ...d, notes: x?.notes ?? [], title: d.title ?? x?.title ?? null };
 }
 
 export async function setLike(activityId: string, on: boolean) {

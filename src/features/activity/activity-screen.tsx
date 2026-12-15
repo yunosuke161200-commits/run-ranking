@@ -184,6 +184,14 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
         </View>
       </View>
 
+      {a.is_me && a.notes?.length
+        ? a.notes.map((n) => (
+            <Text key={n} style={styles.checkSub}>
+              ・{REASON_LABEL[n] ?? ''}
+            </Text>
+          ))
+        : null}
+
       {a.is_me && (a.xp || a.checkpoints.length) ? (
         <View style={{ gap: 8 }}>
           <H2>この記録で手に入れたもの</H2>
@@ -207,7 +215,7 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.segName}>{s.name}</Text>
                   <Text style={styles.segSub}>
-                    リーグで {s.rank}位／{s.runners}人{s.king && s.rank !== 1 ? `・区間王は${s.king}` : s.rank === 1 ? '・区間王' : ''}
+                    チームで {s.rank}位／{s.runners}人{s.king && s.rank !== 1 ? `・区間王は${s.king}` : s.rank === 1 ? '・区間王' : ''}
                   </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 2 }}>

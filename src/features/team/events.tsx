@@ -48,9 +48,13 @@ let sample: LeagueEvent[] = [
 
 export async function loadEvents(lg: string): Promise<LeagueEvent[]> {
   if (!supabase) return sample.map((e) => ({ ...e }));
-  const { data, error } = await supabase.rpc('league_events_list', { lg });
+  const [{ data, error }, extra] = await Promise.all([
+    supabase.rpc('league_events_list', { lg }),
+    supabase.rpc('league_events_extra', { lg }),
+  ]);
   if (error) throw error;
-  return data as LeagueEvent[];
+  const x = (extra.data ?? {}) as Record<string, Pick<LeagueEvent, 'beginner_ok' | 'pace_s' | 'distance_km'>>;
+  return (data as LeagueEvent[]).map((e) => ({ ...e, ...(x[e.id] ?? {}) }));
 }
 
 export async function setGoing(e: LeagueEvent, on: boolean) {
