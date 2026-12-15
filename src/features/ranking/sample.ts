@@ -1,5 +1,5 @@
 /** Supabase未接続のときに出す見本データ（数字はすべて src/lib/demo-world.ts の記録から計算する） */
-import { followIds, leagueIds, LEAGUE_ID, LEAGUE_NAME, ME, person, rangeOf, standings } from '@/lib/demo-world';
+import { followIds, leagueIds, LEAGUE_ID, LEAGUE_NAME, ME, person, rangeOf, standings, totals, valueOf } from '@/lib/demo-world';
 import { isoDate, type Metric, type Period, periodRange } from '@/lib/period';
 
 import type { League, RankingRow, Scope } from './types';
@@ -21,6 +21,7 @@ export function sampleRanking(scope: Scope, period: Period, metric: Metric): Ran
       userId: r.id, name: p.name, avatarUrl: null, avatarColor: p.color, level: p.level, title: p.title,
       frameColor: p.frame, nameColor: p.nameColor, value: r.value, rank: r.rank,
       delta: before && r.rank && prev ? prev - r.rank : null, simple: false, isMe: r.id === ME, rookie: r.rookie,
+      prevValue: r.id === ME ? valueOf(totals(ME, rangeOf(period, -1).from, rangeOf(period, -1).to), metric) : null,
     };
   });
 }

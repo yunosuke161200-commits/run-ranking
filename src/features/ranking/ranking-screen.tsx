@@ -80,7 +80,7 @@ export function RankingScreen() {
           <ActivityIndicator color={Colors.brand} style={{ marginTop: Space.xxl }} />
         ) : (
           <>
-            <MyRankCard scopeName={scopeName} rows={rows} metric={metric} daysLeft={daysLeft(period)} />
+            <MyRankCard scopeName={scopeName} rows={rows} metric={metric} daysLeft={daysLeft(period)} prevLabel={{ day: '昨日', week: '先週', month: '先月', year: '去年' }[period]} />
             <Podium rows={rows} metric={metric} onPress={openUser} />
             <RankList rows={rows} metric={metric} onPress={openUser} />
           </>

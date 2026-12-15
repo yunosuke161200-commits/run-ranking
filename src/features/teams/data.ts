@@ -111,7 +111,9 @@ let sampleTeams: PublicTeam[] = [
 
 /** 見本の自分のチームは、ランキングと同じ記録から人数と距離を出す */
 function live(t: PublicTeam): PublicTeam {
-  if (t.id !== LEAGUE_ID) return { ...t };
+  // ほかのチームの「今週」は、週の経過日数に合わせて縮める（自分のチームと同じ条件で比べるため）
+  const elapsed = (new Date(`${rangeOf('day').from}T00:00:00Z`).getTime() - new Date(`${rangeOf('week').from}T00:00:00Z`).getTime()) / 86400_000 + 1;
+  if (t.id !== LEAGUE_ID) return { ...t, week_avg_km: Math.round(t.week_avg_km * (elapsed / 7) * 10) / 10 };
   const w = rangeOf('week');
   const ids = leagueIds();
   return { ...t, member_count: ids.length, week_avg_km: leagueAvgKm(w.from, w.to), members: ids.map((id) => ({ id, name: person(id)!.name, avatar_color: person(id)!.color, avatar_url: null })) };
@@ -193,7 +195,7 @@ export async function loadTeamRanking(period: 'week' | 'month'): Promise<TeamRan
   if (!supabase) {
     // 今月は、今週の値に経過日数の割合をかけた見本（自分のチームだけは記録から計算）
     const m = rangeOf('month');
-    const k = Math.max(1, Number(rangeOf('day').from.slice(8)) / 7);
+    const k = Math.max(1, Number(rangeOf('day').from.slice(8)) / 7) * (7 / Math.max(1, (new Date(`${rangeOf('day').from}T00:00:00Z`).getTime() - new Date(`${rangeOf('week').from}T00:00:00Z`).getTime()) / 86400_000 + 1));
     return liveTeams()
       .map((t) => {
         const avg = period === 'week' ? t.week_avg_km : t.id === LEAGUE_ID ? leagueAvgKm(m.from, m.to) : Math.round(t.week_avg_km * k * 10) / 10;

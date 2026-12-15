@@ -49,7 +49,7 @@ export const ROOKIE_DAYS = 28;
 
 export const PEOPLE: DemoPerson[] = [
   { id: 'u1', name: 'たけし', color: 0, title: '坂の鬼', frame: '#FFC83D', nameColor: null, level: 16, weeklyKm: 47, p: 0.72, pace: 290, elevPerKm: 14, hour: 6, league: true, followers: 41, following: 35 },
-  { id: ME, name: 'ゆう', color: 7, title: '30日連続', frame: '#0B7F73', nameColor: '#0B7F73', level: 14, weeklyKm: 44, p: 0.8, pace: 318, elevPerKm: 9, hour: 6, streak: 30, league: true, followers: 24, following: 31 },
+  { id: 'me', name: 'ゆう', color: 7, title: '30日連続', frame: '#0B7F73', nameColor: '#0B7F73', level: 14, weeklyKm: 44, p: 0.8, pace: 318, elevPerKm: 9, hour: 6, streak: 30, league: true, followers: 24, following: 31 },
   { id: 'u3', name: 'みさき', color: 1, title: '多摩川堤防の区間王', frame: '#B69CFF', nameColor: '#6A4FD0', level: 18, weeklyKm: 45, p: 0.65, pace: 285, elevPerKm: 22, hour: 7, league: true, followers: 58, following: 40 },
   { id: 'u4', name: 'ケンタ', color: 2, title: null, frame: null, nameColor: null, level: 12, weeklyKm: 36, p: 0.55, pace: 300, elevPerKm: 6, hour: 19, league: true, followers: 18, following: 22 },
   { id: 'u5', name: 'さとみ', color: 3, title: '早起きランナー', frame: '#1E9E62', nameColor: null, level: 13, weeklyKm: 29, p: 0.75, pace: 345, elevPerKm: 15, hour: 5, league: true, followers: 20, following: 26 },

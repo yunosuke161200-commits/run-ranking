@@ -107,8 +107,8 @@ function RivalTag() {
 
 /** 自分の順位カード（ティールの塊） */
 export function MyRankCard({
-  scopeName, rows, metric, daysLeft,
-}: { scopeName: string; rows: RankingRow[]; metric: Metric; daysLeft?: number }) {
+  scopeName, rows, metric, daysLeft, prevLabel = '前の期間',
+}: { scopeName: string; rows: RankingRow[]; metric: Metric; daysLeft?: number; prevLabel?: string }) {
   const unit = MetricUnits[metric];
   const ranked = rows.filter((r) => r.rank !== null);
   const meIdx = ranked.findIndex((r) => r.isMe);
@@ -121,7 +121,13 @@ export function MyRankCard({
   if (rookie) {
     const r = rivalOf(rows);
     up = r ? `すぐ上の${r.name}まで あと${fmt(r.value - (me?.value ?? 0))}` : 'いちばん上です。すごい！';
-    down = '走り始めて4週間は順位を付けず、自分の伸びを見せます';
+    const prev = me?.prevValue ?? 0;
+    const cur = me?.value ?? 0;
+    down = prev > 0
+      ? cur >= prev
+        ? `${prevLabel}の自分より ${fmt(cur - prev)} 多く走っています`
+        : `${prevLabel}の自分（${fmt(prev)}）まで あと${fmt(prev - cur)}`
+      : '走り始めて4週間は順位を付けず、自分の伸びを見せます';
   } else if (meIdx < 0) {
     up = ranked.length ? `${ranked[ranked.length - 1].name}まで あと${fmt(ranked[ranked.length - 1].value)}` : '走ると順位に入ります';
     down = 'まだこの期間の記録がありません';
