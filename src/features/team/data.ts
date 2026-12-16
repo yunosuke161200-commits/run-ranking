@@ -28,7 +28,7 @@ function sampleOverview(): Overview {
   const [a, b] = battleSplit();
   const sum = (l: string[]) => Math.round(l.reduce((x, id) => x + km(id), 0) * 10) / 10;
   return {
-    league: { id: LEAGUE_ID, name: LEAGUE_NAME, area: '二子玉川〜丸子橋', description: '土曜朝7時に二子玉川で練習会。平日は各自で走って、このランキングで競っています。', invite_code: 'tama2026', member_count: ids.length, my_role: 'admin' },
+    league: { id: LEAGUE_ID, name: LEAGUE_NAME, area: '二子玉川〜丸子橋', description: '土曜朝7時に二子玉川で練習会。平日は各自で走って、チームのボスを一緒に倒しています。', invite_code: 'tama2026', member_count: ids.length, my_role: 'admin' },
     goal: { title: `${Number(m.from.slice(5, 7))}月の共通目標`, metric: 'distance', target, ends_on: m.to, reward_points: 200, contributions },
     battle: {
       name: '冬のチーム対抗戦', metric: 'avg', ends_on: rangeOf('week').to, win_points: 150,
