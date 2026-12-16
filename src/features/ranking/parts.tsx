@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 
+import { Hero } from '@/components/hero';
 import { Avatar } from '@/components/avatar';
 import { IconArrowDown, IconArrowUp, IconCrown, IconUpDown } from '@/components/icons';
 import { Colors, FontSize, MinTouch, Radius, tabular } from '@/constants/theme';
@@ -80,10 +81,26 @@ export function PeriodMetricBar({
   );
 }
 
+/** 今週のライバル：自分のすぐ上の人（1位なら、すぐ下の人） */
+export function rivalOf(rows: RankingRow[]): RankingRow | null {
+  const ranked = rows.filter((r) => r.rank !== null);
+  const i = ranked.findIndex((r) => r.isMe);
+  if (i < 0) return ranked[ranked.length - 1] ?? null;
+  return ranked[i - 1] ?? ranked[i + 1] ?? null;
+}
+
+function RivalTag() {
+  return (
+    <View style={styles.rivalTag}>
+      <Text style={styles.rivalText}>ライバル</Text>
+    </View>
+  );
+}
+
 /** 自分の順位カード（ティールの塊） */
 export function MyRankCard({
-  scopeName, rows, metric,
-}: { scopeName: string; rows: RankingRow[]; metric: Metric }) {
+  scopeName, rows, metric, daysLeft,
+}: { scopeName: string; rows: RankingRow[]; metric: Metric; daysLeft?: number }) {
   const unit = MetricUnits[metric];
   const ranked = rows.filter((r) => r.rank !== null);
   const meIdx = ranked.findIndex((r) => r.isMe);
@@ -98,12 +115,20 @@ export function MyRankCard({
   } else {
     const above = ranked[meIdx - 1];
     const below = ranked[meIdx + 1];
-    up = above ? `${above.name}まで あと${fmt(above.value - ranked[meIdx].value)}` : '1位をキープ中。このまま逃げ切ろう';
+    up = above ? `ライバルの${above.name}まで あと${fmt(above.value - ranked[meIdx].value)}` : '1位をキープ中。このまま逃げ切ろう';
     down = below ? `${below.name}が ${fmt(ranked[meIdx].value - below.value)} 差で追っています` : 'うしろには誰もいません';
   }
 
+  // 残りの日数で割った「1日あたり」で、追いつくまでの道のりを見せる
+  const above = meIdx > 0 ? ranked[meIdx - 1] : meIdx < 0 ? ranked[ranked.length - 1] : null;
+  const gapV = above ? above.value - (me?.value ?? 0) : 0;
+  const chase =
+    above && daysLeft && daysLeft > 0 && metric !== 'count'
+      ? `残り${daysLeft}日。1日 ${formatValue(metric, gapV / daysLeft + (metric === 'distance' ? 100 : 1))}${unit} ずつ走れば${above.name}を抜けます`
+      : null;
+
   return (
-    <View
+    <Hero
       style={styles.myCard}
       accessible
       accessibilityLabel={`${scopeName}でのあなたの順位 ${meIdx >= 0 ? `${ranked[meIdx].rank}位` : 'なし'}、${rows.length}人中。${me ? fmt(me.value) : ''}。${up}。${down}`}>
@@ -126,15 +151,16 @@ export function MyRankCard({
       <View style={styles.myDivider} />
       <View style={{ gap: 6 }}>
         <View style={styles.gapRow}>
-          <IconArrowUp color={Colors.onBrand} />
+          <IconArrowUp color={Colors.onHero} />
           <Text style={styles.gapText}>{up}</Text>
         </View>
         <View style={[styles.gapRow, { opacity: 0.75 }]}>
-          <IconArrowDown color={Colors.onBrand} />
+          <IconArrowDown color={Colors.onHero} />
           <Text style={styles.gapText}>{down}</Text>
         </View>
       </View>
-    </View>
+      {chase ? <Text style={styles.chase}>{chase}</Text> : null}
+    </Hero>
   );
 }
 
@@ -143,6 +169,7 @@ const MEDAL_TEXT = [Colors.goldText, Colors.silverText, Colors.bronzeText];
 
 /** 表彰台（上位3人。2位・1位・3位の順に並べる） */
 export function Podium({ rows, metric, onPress }: { rows: RankingRow[]; metric: Metric; onPress: (r: RankingRow) => void }) {
+  const rival = rivalOf(rows);
   const top = rows.filter((r) => r.rank !== null && r.rank <= 3).slice(0, 3);
   if (top.length === 0) return null;
   const order = [top[1], top[0], top[2]];
@@ -166,6 +193,7 @@ export function Podium({ rows, metric, onPress }: { rows: RankingRow[]; metric: 
               <Text style={[styles.podiumName, { color: r.isMe ? Colors.brand : r.nameColor ?? Colors.text }]} numberOfLines={1}>
                 {r.name}
               </Text>
+              {rival?.userId === r.userId ? <RivalTag /> : null}
               <View style={[styles.podiumBar, { height: barH, borderTopColor: MEDAL[idx] }]}>
                 <Text style={[styles.podiumRank, tabular, { color: MEDAL_TEXT[idx] }]}>{r.rank}</Text>
                 <Text style={[styles.podiumValue, tabular]}>
@@ -183,6 +211,7 @@ export function Podium({ rows, metric, onPress }: { rows: RankingRow[]; metric: 
 
 /** 4位以下の一覧。0の人は最後に「まだ走っていません」 */
 export function RankList({ rows, metric, onPress }: { rows: RankingRow[]; metric: Metric; onPress: (r: RankingRow) => void }) {
+  const rival = rivalOf(rows);
   const podiumIds = new Set(rows.filter((r) => r.rank !== null && r.rank <= 3).slice(0, 3).map((r) => r.userId));
   const rest = rows.filter((r) => !podiumIds.has(r.userId));
   if (rest.length === 0) return null;
@@ -204,7 +233,7 @@ export function RankList({ rows, metric, onPress }: { rows: RankingRow[]; metric
               style={({ pressed }) => [
                 styles.row,
                 i > 0 && styles.rowBorder,
-                r.isMe && { backgroundColor: 'rgba(11,127,115,0.08)' },
+                r.isMe && { backgroundColor: 'rgba(255,255,255,0.06)' },
                 pressed && { opacity: 0.7 },
               ]}>
               <Text style={[styles.rowRank, tabular, { color: none ? Colors.textFaint : Colors.textSub }]}>{none ? '' : r.rank}</Text>
@@ -215,9 +244,12 @@ export function RankList({ rows, metric, onPress }: { rows: RankingRow[]; metric
                   {r.isMe ? '（あなた）' : ''}
                   {r.simple ? <Text style={styles.simple}>  簡易</Text> : null}
                 </Text>
-                <Text style={styles.rowTitle} numberOfLines={1}>
-                  {none ? 'まだ走っていません' : r.title ?? ' '}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {rival?.userId === r.userId ? <RivalTag /> : null}
+                  <Text style={styles.rowTitle} numberOfLines={1}>
+                    {none ? 'まだ走っていません' : r.title ?? ' '}
+                  </Text>
+                </View>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 2 }}>
                 <Text style={[styles.rowValue, tabular, { color: none ? Colors.textFaint : Colors.text }]}>
@@ -240,48 +272,51 @@ export function RankList({ rows, metric, onPress }: { rows: RankingRow[]; metric
 const styles = StyleSheet.create({
   scopeWrap: { flexDirection: 'row', gap: 4, borderRadius: Radius.button, padding: 4 },
   scopeBtn: { flex: 1, height: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  scopeText: { fontSize: 14, fontWeight: '700' },
+  scopeText: { fontSize: 14, fontWeight: '600' },
 
   pmRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: Colors.line, justifyContent: 'center' },
   chipOn: { backgroundColor: Colors.text, borderColor: Colors.text },
-  chipText: { fontSize: 14, fontWeight: '700' },
+  chipText: { fontSize: 14, fontWeight: '600' },
   metricBtn: {
     height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: Colors.line,
     backgroundColor: Colors.card, flexDirection: 'row', alignItems: 'center', gap: 6,
   },
-  metricText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.text },
+  metricText: { fontSize: FontSize.small, fontWeight: '600', color: Colors.text },
 
-  myCard: { backgroundColor: Colors.brand, borderRadius: 20, paddingVertical: 18, paddingHorizontal: 20, gap: 12 },
+  myCard: { borderRadius: 22, paddingVertical: 18, paddingHorizontal: 20, gap: 12 },
   myTop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
-  myCaption: { fontSize: FontSize.small, fontWeight: '700', color: Colors.onBrand, opacity: 0.75 },
+  myCaption: { fontSize: FontSize.small, fontWeight: '600', color: Colors.onHero, opacity: 0.75 },
   baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  myRank: { fontSize: 56, fontWeight: '800', color: Colors.onBrand, lineHeight: 60 },
-  myRankUnit: { fontSize: 20, fontWeight: '900', color: Colors.onBrand },
-  myTotal: { fontSize: 15, fontWeight: '700', color: Colors.onBrand, opacity: 0.75 },
-  myValue: { fontSize: 28, fontWeight: '800', color: Colors.onBrand, lineHeight: 32 },
+  myRank: { fontSize: 56, fontWeight: '700', color: Colors.onHero, lineHeight: 60 },
+  myRankUnit: { fontSize: 20, fontWeight: '800', color: Colors.onHero },
+  myTotal: { fontSize: 15, fontWeight: '600', color: Colors.onHero, opacity: 0.75 },
+  myValue: { fontSize: 28, fontWeight: '700', color: Colors.onHero, lineHeight: 32 },
   myDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.25)' },
   gapRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  gapText: { fontSize: 14, fontWeight: '700', color: Colors.onBrand, flexShrink: 1 },
+  gapText: { fontSize: 14, fontWeight: '600', color: Colors.onHero, flexShrink: 1 },
 
+  chase: { fontSize: FontSize.tiny, fontWeight: '600', color: Colors.onHero, opacity: 0.85, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10, overflow: 'hidden' },
+  rivalTag: { backgroundColor: Colors.brandTint, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  rivalText: { fontSize: 10, fontWeight: '800', color: Colors.brand },
   podium: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
   podiumCol: { flex: 1 },
   podiumInner: { alignItems: 'center', gap: 6 },
-  podiumName: { fontSize: 14, fontWeight: '700', maxWidth: '100%' },
+  podiumName: { fontSize: 14, fontWeight: '600', maxWidth: '100%' },
   podiumBar: {
     alignSelf: 'stretch', borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: 4, borderBottomRightRadius: 4,
     backgroundColor: Colors.card, borderTopWidth: 3, alignItems: 'center', justifyContent: 'center', gap: 2,
   },
-  podiumRank: { fontSize: 22, fontWeight: '800' },
-  podiumValue: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
+  podiumRank: { fontSize: 22, fontWeight: '700' },
+  podiumValue: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
 
   list: { borderRadius: Radius.card, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, minHeight: MinTouch },
   rowBorder: { borderTopWidth: 1, borderTopColor: Colors.track },
-  rowRank: { width: 22, fontSize: FontSize.h3, fontWeight: '800', textAlign: 'center' },
-  rowName: { fontSize: FontSize.body, fontWeight: '700' },
-  simple: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.textMuted },
-  rowTitle: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.textMuted },
-  rowValue: { fontSize: FontSize.h3, fontWeight: '700' },
-  rowDelta: { fontSize: FontSize.tiny, fontWeight: '700' },
+  rowRank: { width: 22, fontSize: FontSize.h3, fontWeight: '700', textAlign: 'center' },
+  rowName: { fontSize: FontSize.body, fontWeight: '600' },
+  simple: { fontSize: FontSize.tiny, fontWeight: '600', color: Colors.textMuted },
+  rowTitle: { fontSize: FontSize.tiny, fontWeight: '600', color: Colors.textMuted },
+  rowValue: { fontSize: FontSize.h3, fontWeight: '600' },
+  rowDelta: { fontSize: FontSize.tiny, fontWeight: '600' },
 });

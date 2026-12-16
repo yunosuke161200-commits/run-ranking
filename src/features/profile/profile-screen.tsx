@@ -1,17 +1,18 @@
 import Slider from '@react-native-community/slider';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 
+import { showDialog } from '@/components/dialog';
 import { Avatar } from '@/components/avatar';
 import { IconChevronRight } from '@/components/icons';
 import { Card, EmptyCard, H2, cardStyle, fmtKm, fmtNum, fmtWhen } from '@/components/ui';
 import { Colors, FontSize, Space, tabular } from '@/constants/theme';
 import { useAsync } from '@/lib/use-async';
 
-import { buyCosmetic, follow, FRAME_STYLE, type Frame, hallLabel, loadFrames, loadProfile, type ProfilePage, unfollow, updateMyProfile } from './data';
+import { blockUser, buyCosmetic, follow, reportUser, FRAME_STYLE, type Frame, hallLabel, loadFrames, loadProfile, type ProfilePage, unfollow, updateMyProfile } from './data';
 
 const MEDAL_TEXT = [Colors.goldText, Colors.textSub, Colors.bronzeText];
 
@@ -143,7 +144,7 @@ function Header({ d, onChange, reload }: { d: ProfilePage; onChange: (p: Partial
         if (st === 'accepted') reload();
       }
     } catch {
-      Alert.alert('できませんでした', 'しばらくしてからもう一度お試しください。');
+      showDialog('できませんでした', 'しばらくしてからもう一度お試しください。');
     } finally {
       setBusy(false);
     }
@@ -173,6 +174,7 @@ function Header({ d, onChange, reload }: { d: ProfilePage; onChange: (p: Partial
         <Count n={d.leagues} label="リーグ" />
       </View>
       {!d.is_me ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
         <Pressable
           onPress={press}
           disabled={busy}
@@ -180,9 +182,41 @@ function Header({ d, onChange, reload }: { d: ProfilePage; onChange: (p: Partial
           style={[styles.followBtn, on ? { backgroundColor: Colors.brand, borderColor: Colors.brand } : { borderColor: Colors.line }]}>
           <Text style={[styles.followText, { color: on ? Colors.onBrand : Colors.text }]}>{label}</Text>
         </Pressable>
+        <Pressable onPress={() => moreMenu(d)} accessibilityRole="button" accessibilityLabel="その他（通報・ブロック）" style={styles.more}>
+          <Text style={styles.moreText}>…</Text>
+        </Pressable>
+        </View>
       ) : null}
     </View>
   );
+}
+
+function moreMenu(d: ProfilePage) {
+  showDialog(d.name, undefined, [
+    {
+      text: '通報する',
+      onPress: () =>
+        showDialog(`${d.name}さんを通報する`, '理由を選んでください。チームの管理者に知らせます。', [
+          { text: 'なりすまし・不適切な名前', onPress: () => reportUser(d.id, 'profile').then(() => showDialog('通報しました')) },
+          { text: '嫌がらせ', onPress: () => reportUser(d.id, 'harassment').then(() => showDialog('通報しました')) },
+          { text: 'やめる', style: 'cancel' },
+        ]),
+    },
+    {
+      text: 'ブロックする',
+      style: 'destructive',
+      onPress: () =>
+        showDialog(`${d.name}さんをブロック`, 'お互いの記録・ルート・応援が見えなくなり、フォローも外れます。相手に通知は届きません。設定からいつでも解除できます。', [
+          { text: 'やめる', style: 'cancel' },
+          {
+            text: 'ブロックする',
+            style: 'destructive',
+            onPress: () => blockUser(d.id).then(() => (router.canGoBack() ? router.back() : router.replace('/'))).catch(() => showDialog('ブロックできませんでした')),
+          },
+        ]),
+    },
+    { text: 'とじる', style: 'cancel' },
+  ]);
 }
 
 function SelfSettings({ d, frames, onChange, reloadFrames }: { d: ProfilePage; frames: Frame[]; onChange: (p: Partial<ProfilePage>) => void; reloadFrames: () => void }) {
@@ -193,10 +227,10 @@ function SelfSettings({ d, frames, onChange, reloadFrames }: { d: ProfilePage; f
   const pickFrame = async (f: Frame | null) => {
     if (f && !f.owned) {
       if ((d.points ?? 0) < f.price) {
-        Alert.alert('ポイントが足りません', `${f.name}の枠は ${fmtNum(f.price)}pt です。ミッションでポイントを集めましょう。`);
+        showDialog('ポイントが足りません', `${f.name}の枠は ${fmtNum(f.price)}pt です。ミッションでポイントを集めましょう。`);
         return;
       }
-      Alert.alert(`${f.name}の枠と交換`, `${fmtNum(f.price)}pt を使います。`, [
+      showDialog(`${f.name}の枠と交換`, `${fmtNum(f.price)}pt を使います。`, [
         { text: 'やめる', style: 'cancel' },
         {
           text: '交換する',
@@ -207,7 +241,7 @@ function SelfSettings({ d, frames, onChange, reloadFrames }: { d: ProfilePage; f
               onChange({ points: (d.points ?? 0) - f.price, equipped_frame: f.id, frame: f.code });
               reloadFrames();
             } catch {
-              Alert.alert('交換できませんでした');
+              showDialog('交換できませんでした');
             }
           },
         },
@@ -218,7 +252,7 @@ function SelfSettings({ d, frames, onChange, reloadFrames }: { d: ProfilePage; f
       await updateMyProfile({ equipped_frame: f ? f.id : null });
       onChange({ equipped_frame: f ? f.id : null, frame: f ? f.code : null });
     } catch {
-      Alert.alert('変更できませんでした');
+      showDialog('変更できませんでした');
     }
   };
 
@@ -323,35 +357,37 @@ function Count({ n, label }: { n: number; label: string }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   content: { paddingTop: 16, paddingHorizontal: Space.l, paddingBottom: Space.xl, gap: Space.l },
-  name: { fontSize: 22, fontWeight: '900' },
-  lv: { fontSize: FontSize.tiny, fontWeight: '800', backgroundColor: Colors.brand, color: Colors.onBrand, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' },
-  title: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
-  count: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.text },
-  countLabel: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '700' },
-  followBtn: { marginTop: 4, width: 200, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  followText: { fontSize: FontSize.body, fontWeight: '900' },
-  cardTitle: { fontSize: FontSize.body, fontWeight: '700', color: Colors.text },
+  name: { fontSize: 22, fontWeight: '800' },
+  lv: { fontSize: FontSize.tiny, fontWeight: '700', backgroundColor: Colors.brand, color: Colors.onBrand, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' },
+  title: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
+  count: { fontSize: FontSize.h3, fontWeight: '700', color: Colors.text },
+  countLabel: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '600' },
+  more: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: Colors.line, alignItems: 'center', justifyContent: 'center' },
+  moreText: { fontSize: 18, fontWeight: '800', color: Colors.text, marginTop: -6 },
+  followBtn: { width: 200, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  followText: { fontSize: FontSize.body, fontWeight: '800' },
+  cardTitle: { fontSize: FontSize.body, fontWeight: '600', color: Colors.text },
   hiddenText: { fontSize: FontSize.small, color: Colors.textSub, lineHeight: 21, textAlign: 'center' },
   stat: { flex: 1, borderRadius: 12, padding: 12, gap: 4 },
-  statLabel: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '700' },
-  statValue: { fontSize: FontSize.h2, fontWeight: '800', color: Colors.text },
+  statLabel: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '600' },
+  statValue: { fontSize: FontSize.h2, fontWeight: '700', color: Colors.text },
   statUnit: { fontSize: FontSize.tiny, color: Colors.textMuted },
   hall: { minWidth: 132, borderRadius: 14, padding: 12, gap: 6, borderTopWidth: 3 },
-  hallRank: { fontSize: FontSize.h2, fontWeight: '800' },
-  hallWhat: { fontSize: FontSize.small, fontWeight: '700', color: Colors.text },
-  hallWhere: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '700' },
+  hallRank: { fontSize: FontSize.h2, fontWeight: '700' },
+  hallWhat: { fontSize: FontSize.small, fontWeight: '600', color: Colors.text },
+  hallWhere: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '600' },
   muted: { fontSize: FontSize.small, color: Colors.textMuted },
-  link: { fontSize: FontSize.small, fontWeight: '700', color: Colors.brand },
+  link: { fontSize: FontSize.small, fontWeight: '600', color: Colors.brand },
   frame: { flex: 1, height: 76, borderRadius: 12, borderWidth: 2, backgroundColor: Colors.background, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  frameLabel: { fontSize: FontSize.tiny, fontWeight: '700' },
+  frameLabel: { fontSize: FontSize.tiny, fontWeight: '600' },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  rowTitle: { fontSize: FontSize.body, fontWeight: '700', color: Colors.text },
+  rowTitle: { fontSize: FontSize.body, fontWeight: '600', color: Colors.text },
   rowSub: { fontSize: FontSize.tiny, color: Colors.textMuted, lineHeight: 16 },
-  maskVal: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.brand },
+  maskVal: { fontSize: FontSize.h3, fontWeight: '700', color: Colors.brand },
   recent: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 },
-  recentTitle: { fontSize: FontSize.body, fontWeight: '700', color: Colors.text },
-  recentWhen: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '700' },
-  recentDist: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.text },
+  recentTitle: { fontSize: FontSize.body, fontWeight: '600', color: Colors.text },
+  recentWhen: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '600' },
+  recentDist: { fontSize: FontSize.h3, fontWeight: '700', color: Colors.text },
   settings: { height: 44, alignItems: 'center', justifyContent: 'center' },
-  settingsText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textMuted, textDecorationLine: 'underline' },
+  settingsText: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textMuted, textDecorationLine: 'underline' },
 });

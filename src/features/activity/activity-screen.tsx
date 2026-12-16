@@ -1,8 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { showDialog } from '@/components/dialog';
 import { Avatar } from '@/components/avatar';
 import { EmptyCard, H2, cardStyle, fmtDuration, fmtKm, fmtPace } from '@/components/ui';
 import { Colors, FontSize, Space, tabular } from '@/constants/theme';
@@ -10,7 +11,9 @@ import { runTitle } from '@/features/profile/profile-screen';
 import { fmtSegTime } from '@/features/team/data';
 import { useAsync } from '@/lib/use-async';
 
-import { type ActivityDetail, addComment, loadActivity, REASON_LABEL, reportActivity, setLike, SOURCE_LABEL } from './data';
+import { blockUser } from '@/features/profile/data';
+
+import { type ActivityDetail, addComment, loadActivity, REASON_LABEL, reportActivity, setLike, setStamp, SOURCE_LABEL, type Stamp, STAMPS } from './data';
 import { RouteMap } from './route-map';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
@@ -93,12 +96,30 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
     if (!text) return;
     setDraft('');
     onChange({ comments: [...a.comments, { id: `tmp${Date.now()}`, name: 'あなた', avatar_color: 7, text, mine: true }] });
-    await addComment(a.id, text).catch(() => Alert.alert('送れませんでした'));
+    await addComment(a.id, text).catch(() => showDialog('送れませんでした'));
+  };
+  const toggleStamp = async (k: Stamp) => {
+    const cur = a.stamps.find((x) => x.stamp === k);
+    const on = !cur?.mine;
+    const next = cur
+      ? a.stamps.map((x) => (x.stamp === k ? { ...x, mine: on, count: x.count + (on ? 1 : -1) } : x)).filter((x) => x.count > 0)
+      : [...a.stamps, { stamp: k, count: 1, mine: true }];
+    onChange({ stamps: next });
+    await setStamp(a.id, k, on).catch(() => onChange({ stamps: a.stamps }));
   };
   const report = () =>
-    Alert.alert('この記録を通報する', '理由を選んでください。管理者に知らせます。', [
-      { text: '乗り物を使っていそう', onPress: () => reportActivity(a.id, 'vehicle').then(() => Alert.alert('通報しました')) },
-      { text: '不適切な内容', onPress: () => reportActivity(a.id, 'inappropriate').then(() => Alert.alert('通報しました')) },
+    showDialog('この記録を通報する', '理由を選んでください。チームの管理者に知らせます。', [
+      { text: '乗り物を使っていそう', onPress: () => reportActivity(a.id, 'vehicle').then(() => showDialog('通報しました', '管理者が確認します。')) },
+      { text: '不適切な内容', onPress: () => reportActivity(a.id, 'inappropriate').then(() => showDialog('通報しました', '管理者が確認します。')) },
+      {
+        text: `${a.name}さんをブロック`,
+        style: 'destructive',
+        onPress: () =>
+          showDialog(`${a.name}さんをブロック`, 'お互いの記録・ルート・応援が見えなくなり、フォローも外れます。設定からいつでも解除できます。', [
+            { text: 'やめる', style: 'cancel' },
+            { text: 'ブロックする', style: 'destructive', onPress: () => blockUser(a.user_id).then(() => router.back()).catch(() => showDialog('ブロックできませんでした')) },
+          ]),
+      },
       { text: 'やめる', style: 'cancel' },
     ]);
 
@@ -121,6 +142,14 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
       <Text style={styles.h1} accessibilityRole="header">
         {runTitle(a.started_at)}
       </Text>
+      {a.event ? (
+        <View style={styles.event}>
+          <Text style={styles.eventTitle}>練習会で走りました</Text>
+          <Text style={styles.eventBody}>
+            {a.event.title}・{a.event.place}・{a.event.runners}人参加
+          </Text>
+        </View>
+      ) : null}
 
       <RouteMap a={a} width={mapWidth} />
 
@@ -136,7 +165,7 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
         ))}
       </View>
 
-      <View style={[styles.check, { backgroundColor: ok ? 'rgba(30,158,98,0.10)' : a.status === 'pending' ? 'rgba(255,200,61,0.16)' : 'rgba(214,69,69,0.08)' }]}>
+      <View style={[styles.check, { backgroundColor: ok ? 'rgba(61,220,143,0.12)' : a.status === 'pending' ? 'rgba(255,200,61,0.16)' : 'rgba(255,107,107,0.12)' }]}>
         <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={statusColor} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <Path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" />
           {ok ? <Path d="M8.5 12l2.5 2.5 4.5-5" /> : <Path d="M12 8v5M12 16h.01" />}
@@ -200,13 +229,32 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
                 accessibilityRole="button"
                 accessibilityState={{ selected: a.liked }}
                 accessibilityLabel={`いいね ${a.likes}件`}
-                style={[styles.like, a.liked ? { backgroundColor: 'rgba(214,69,69,0.10)', borderColor: Colors.down } : { backgroundColor: Colors.card, borderColor: Colors.line }]}>
+                style={[styles.like, a.liked ? { backgroundColor: 'rgba(255,107,107,0.14)', borderColor: Colors.down } : { backgroundColor: Colors.card, borderColor: Colors.line }]}>
                 <Heart filled={a.liked} color={a.liked ? Colors.down : Colors.text} />
                 <Text style={[styles.likeText, tabular, { color: a.liked ? Colors.down : Colors.text }]}>{a.likes}</Text>
               </Pressable>
             }>
             応援
           </H2>
+          <View style={styles.stamps}>
+            {STAMPS.map(({ key, label }) => {
+              const st = a.stamps.find((x) => x.stamp === key);
+              const on = !!st?.mine;
+              return (
+                <Pressable
+                  key={key}
+                  onPress={() => !a.is_me && toggleStamp(key)}
+                  disabled={a.is_me}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${label} ${st?.count ?? 0}件`}
+                  style={[styles.stamp, on && { backgroundColor: Colors.brand, borderColor: Colors.brand }]}>
+                  <Text style={[styles.stampText, on && { color: Colors.onBrand }]}>{label}</Text>
+                  {st?.count ? <Text style={[styles.stampCount, tabular, on && { color: Colors.onBrand }]}>{st.count}</Text> : null}
+                </Pressable>
+              );
+            })}
+          </View>
           {a.comments.map((c) => (
             <View key={c.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
               <Avatar name={c.name} size={32} colorIndex={c.avatar_color} ring={Colors.card} ringWidth={0} />
@@ -221,7 +269,7 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
               value={draft}
               onChangeText={setDraft}
               placeholder="ひとこと応援する"
-              placeholderTextColor="#7D8988"
+              placeholderTextColor={Colors.textMuted}
               maxLength={60}
               returnKeyType="send"
               onSubmitEditing={send}
@@ -229,7 +277,7 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
               style={styles.input}
             />
             <Pressable onPress={send} accessibilityRole="button" accessibilityLabel="送る" style={styles.send}>
-              <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+              <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={Colors.onBrand} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
                 <Path d="M5 12h14M13 6l6 6-6 6" />
               </Svg>
             </Pressable>
@@ -248,32 +296,39 @@ function Body({ a, mapWidth, onChange }: { a: ActivityDetail; mapWidth: number; 
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: Space.l, paddingTop: Space.s, paddingBottom: Space.xl, gap: Space.l },
-  who: { fontSize: FontSize.body, fontWeight: '700' },
-  whoTitle: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '700' },
+  who: { fontSize: FontSize.body, fontWeight: '600' },
+  whoTitle: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '600' },
   sub: { fontSize: FontSize.small, color: Colors.textMuted },
-  h1: { fontSize: 22, fontWeight: '900', color: Colors.text },
+  h1: { fontSize: 22, fontWeight: '800', color: Colors.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   stat: { width: '31.6%', flexGrow: 1, borderRadius: 12, padding: 12, gap: 4 },
-  statLabel: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '700' },
-  statValue: { fontSize: 22, fontWeight: '800', color: Colors.text },
+  statLabel: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '600' },
+  statValue: { fontSize: 22, fontWeight: '700', color: Colors.text },
   statUnit: { fontSize: FontSize.small, color: Colors.textMuted },
   check: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
-  checkTitle: { fontSize: 14, fontWeight: '700' },
+  checkTitle: { fontSize: 14, fontWeight: '600' },
   checkSub: { fontSize: FontSize.tiny, color: Colors.textSub, lineHeight: 16 },
-  pillBrand: { backgroundColor: Colors.brand, color: Colors.onBrand, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12, fontSize: FontSize.small, fontWeight: '800', overflow: 'hidden' },
-  pillGray: { backgroundColor: Colors.track, color: Colors.text, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12, fontSize: FontSize.small, fontWeight: '700', overflow: 'hidden' },
+  pillBrand: { backgroundColor: Colors.brand, color: Colors.onBrand, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12, fontSize: FontSize.small, fontWeight: '700', overflow: 'hidden' },
+  pillGray: { backgroundColor: Colors.track, color: Colors.text, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12, fontSize: FontSize.small, fontWeight: '600', overflow: 'hidden' },
   segRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16 },
-  segName: { fontSize: FontSize.body, fontWeight: '700', color: Colors.text },
+  segName: { fontSize: FontSize.body, fontWeight: '600', color: Colors.text },
   segSub: { fontSize: FontSize.tiny, color: Colors.textMuted },
-  segTime: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.text },
-  pb: { fontSize: FontSize.tiny, fontWeight: '800', color: Colors.onBrand, backgroundColor: Colors.brand, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden' },
+  segTime: { fontSize: FontSize.h3, fontWeight: '700', color: Colors.text },
+  pb: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.onBrand, backgroundColor: Colors.brand, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden' },
+  event: { backgroundColor: Colors.brandTint, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, gap: 2, marginTop: -6 },
+  eventTitle: { fontSize: FontSize.small, fontWeight: '800', color: Colors.brand },
+  eventBody: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
+  stamps: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  stamp: { height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: Colors.line, backgroundColor: Colors.card, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stampText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.text },
+  stampCount: { fontSize: FontSize.small, fontWeight: '700', color: Colors.brand },
   like: { height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  likeText: { fontSize: 14, fontWeight: '700' },
+  likeText: { fontSize: 14, fontWeight: '600' },
   bubble: { borderTopLeftRadius: 4, borderTopRightRadius: 14, borderBottomLeftRadius: 14, borderBottomRightRadius: 14, paddingVertical: 8, paddingHorizontal: 12, gap: 2, flexShrink: 1 },
-  bubbleName: { fontSize: FontSize.tiny, fontWeight: '700', color: Colors.textMuted },
+  bubbleName: { fontSize: FontSize.tiny, fontWeight: '600', color: Colors.textMuted },
   bubbleText: { fontSize: 14, color: Colors.text },
   input: { flex: 1, height: 44, borderRadius: 22, borderWidth: 1, borderColor: Colors.line, backgroundColor: Colors.card, color: Colors.text, paddingHorizontal: 16, fontSize: 14 },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: Colors.brand, alignItems: 'center', justifyContent: 'center' },
   report: { alignSelf: 'center', height: 44, justifyContent: 'center' },
-  reportText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textMuted, textDecorationLine: 'underline' },
+  reportText: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textMuted, textDecorationLine: 'underline' },
 });

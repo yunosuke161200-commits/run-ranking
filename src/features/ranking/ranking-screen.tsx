@@ -6,13 +6,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconChevronRight } from '@/components/icons';
 import { ScreenHeader } from '@/components/screen-header';
 import { Colors, FontSize, Radius, Space } from '@/constants/theme';
-import { type Metric, type Period, periodCaption } from '@/lib/period';
+import { type Metric, type Period, periodCaption, periodRange } from '@/lib/period';
 
 import { MyRankCard, PeriodMetricBar, Podium, RankList, ScopeSwitch } from './parts';
 import type { RankingRow, Scope } from './types';
 import { useMyLeagues, useRanking } from './use-ranking';
 
 const METRICS: Metric[] = ['distance', 'elevation', 'count'];
+const daysLeftIn = (p: Period) => {
+  const { end, today } = periodRange(p);
+  return Math.round((end.getTime() - today.getTime()) / 86400_000) + 1; // 今日も数える
+};
 
 /** S-10 ランキング */
 export function RankingScreen() {
@@ -81,14 +85,14 @@ export function RankingScreen() {
           <ActivityIndicator color={Colors.brand} style={{ marginTop: Space.xxl }} />
         ) : (
           <>
-            <MyRankCard scopeName={scopeName} rows={rows} metric={metric} />
+            <MyRankCard scopeName={scopeName} rows={rows} metric={metric} daysLeft={daysLeftIn(period)} />
             <Podium rows={rows} metric={metric} onPress={openUser} />
             <RankList rows={rows} metric={metric} onPress={openUser} />
           </>
         )}
 
         <Pressable onPress={() => router.push('/results')} accessibilityRole="button" style={styles.outlineBtn}>
-          <Text style={styles.outlineBtnText}>先週の結果を見る</Text>
+          <Text style={styles.outlineBtnText}>過去の結果を見る</Text>
           <IconChevronRight color={Colors.text} />
         </Pressable>
       </ScrollView>
@@ -104,18 +108,18 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card, justifyContent: 'center',
   },
   leagueChipOn: { borderColor: Colors.brand, backgroundColor: Colors.brandTint },
-  leagueChipText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
+  leagueChipText: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
   empty: { backgroundColor: Colors.card, borderRadius: Radius.card, padding: Space.xl, gap: Space.s, alignItems: 'center' },
-  emptyTitle: { fontSize: FontSize.h3, fontWeight: '700', color: Colors.text },
+  emptyTitle: { fontSize: FontSize.h3, fontWeight: '600', color: Colors.text },
   emptyBody: { fontSize: FontSize.body, color: Colors.textSub, textAlign: 'center', lineHeight: 22 },
   primaryBtn: {
     marginTop: Space.s, height: 48, paddingHorizontal: Space.xl, borderRadius: Radius.button,
     backgroundColor: Colors.brand, alignItems: 'center', justifyContent: 'center',
   },
-  primaryBtnText: { color: Colors.onBrand, fontSize: FontSize.body, fontWeight: '700' },
+  primaryBtnText: { color: Colors.onBrand, fontSize: FontSize.body, fontWeight: '600' },
   outlineBtn: {
     height: 48, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Space.s,
   },
-  outlineBtnText: { fontSize: 14, fontWeight: '700', color: Colors.text },
+  outlineBtnText: { fontSize: 14, fontWeight: '600', color: Colors.text },
 });

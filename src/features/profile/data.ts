@@ -59,7 +59,7 @@ export async function loadFrames(): Promise<Frame[]> {
   return (c.data ?? []).map((x) => ({ id: x.id, code: x.code, name: FRAME_STYLE[x.code]?.label ?? x.name, price: x.price_points, owned: owned.has(x.id) }));
 }
 
-export async function updateMyProfile(patch: Partial<{ is_private: boolean; home_mask_m: number; equipped_frame: string | null; nickname: string }>) {
+export async function updateMyProfile(patch: Partial<{ is_private: boolean; home_mask_m: number; equipped_frame: string | null; nickname: string; avatar_color: number; onboarded: boolean }>) {
   if (!supabase) return;
   const uid = (await supabase.auth.getUser()).data.user!.id;
   const { error } = await supabase.from('profiles').update(patch).eq('id', uid);
@@ -95,4 +95,46 @@ export function hallLabel(h: NonNullable<ProfilePage['hall']>[number]) {
   if (h.period === 'month') return `${d.getUTCMonth() + 1}月の月間${METRIC[h.metric]}`;
   const e = new Date(d.getTime() + 6 * 86400_000);
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()}〜${e.getUTCMonth() + 1}/${e.getUTCDate()} の週間${METRIC[h.metric]}`;
+}
+
+// ---- ブロック ----
+export type Blocked = { id: string; name: string; avatar_color: number; avatar_url: string | null };
+let sampleBlocked: Blocked[] = [];
+
+export async function blockUser(userId: string) {
+  if (!supabase) {
+    sampleBlocked = [...sampleBlocked.filter((b) => b.id !== userId), { id: userId, name: 'みさき', avatar_color: 1, avatar_url: null }];
+    return;
+  }
+  const me = (await supabase.auth.getUser()).data.user!.id;
+  const { error } = await supabase.from('blocks').insert({ blocker_id: me, blocked_id: userId });
+  if (error && error.code !== '23505') throw error;
+}
+
+export async function unblockUser(userId: string) {
+  if (!supabase) {
+    sampleBlocked = sampleBlocked.filter((b) => b.id !== userId);
+    return;
+  }
+  const me = (await supabase.auth.getUser()).data.user!.id;
+  const { error } = await supabase.from('blocks').delete().eq('blocker_id', me).eq('blocked_id', userId);
+  if (error) throw error;
+}
+
+export async function loadBlocked(): Promise<Blocked[]> {
+  if (!supabase) return sampleBlocked.map((b) => ({ ...b }));
+  const { data, error } = await supabase
+    .from('blocks')
+    .select('blocked:profiles!blocks_blocked_id_fkey(id, nickname, avatar_color, avatar_url)')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  type R = { blocked: { id: string; nickname: string; avatar_color: number; avatar_url: string | null } | null };
+  return ((data as unknown as R[]) ?? []).filter((r) => r.blocked).map((r) => ({ id: r.blocked!.id, name: r.blocked!.nickname, avatar_color: r.blocked!.avatar_color, avatar_url: r.blocked!.avatar_url }));
+}
+
+export async function reportUser(userId: string, reason: string) {
+  if (!supabase) return;
+  const me = (await supabase.auth.getUser()).data.user!.id;
+  const { error } = await supabase.from('reports').insert({ reporter_id: me, target_type: 'profile', target_id: userId, reason });
+  if (error && error.code !== '23505') throw error;
 }
