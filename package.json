@@ -50,7 +50,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --experimental-strip-types --test src/features/boss/engine.test.ts"
+    "test": "node --experimental-strip-types --test src/features/boss/engine.test.ts src/features/boss/schedule.test.ts"
   },
   "private": true
 }

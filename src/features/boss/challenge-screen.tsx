@@ -134,7 +134,7 @@ export function ChallengeScreen({ id }: { id: string }) {
           <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>
             {c.status === 'defeated' || c.status === 'done' ? <Pill label="チームに知らせました" tone="brand" /> : null}
           </View>
-          <PrimaryButton label="遠征に戻る" onPress={() => router.replace('/boss')} />
+          <PrimaryButton label="地図に戻る" onPress={() => router.dismissTo('/')} />
         </>
       )}
     </ScrollView>

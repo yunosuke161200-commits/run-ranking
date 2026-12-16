@@ -16,7 +16,7 @@ import { BossArt, Pill, Stars } from './parts';
 type Sort = 'near' | 'intro' | 'todo';
 const pct = (v: number) => `+${(Math.round(v * 1000) / 10).toFixed(1)}%`;
 
-/** 遠征：自分の強さ・今週の小ボス・地図のかけらと、都内10か所のボス */
+/** あなたの強さ：自分の強さ・今週の小ボス・地図のかけらと、都内10か所のボス */
 export function BossHubScreen() {
   const { data, error, refreshing, refresh } = useAsync(loadBossHub, []);
   const [sort, setSort] = useState<Sort>('near');

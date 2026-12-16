@@ -30,9 +30,8 @@ export default function TabsLayout() {
   }, [session]);
   return (
     <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
-      <Tabs.Screen name="index" options={{ title: 'ランキング' }} />
+      <Tabs.Screen name="index" options={{ title: 'ボス' }} />
       <Tabs.Screen name="feed" options={{ title: 'フィード' }} />
-      <Tabs.Screen name="missions" options={{ title: 'ミッション' }} />
       <Tabs.Screen name="team" options={{ title: 'チーム' }} />
       <Tabs.Screen name="me" options={{ title: 'マイページ' }} />
     </Tabs>
