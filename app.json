@@ -76,7 +76,8 @@
         {
           "locationWhenInUsePermission": "ご当地ボスに挑むとき、名所のコースの近くにいるかを確かめるために使います。"
         }
-      ]
+      ],
+      "@maplibre/maplibre-react-native"
     ],
     "experiments": {
       "typedRoutes": true,

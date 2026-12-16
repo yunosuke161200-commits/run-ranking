@@ -10,7 +10,7 @@ import { Colors, Fonts, FontSize, tabular } from '@/constants/theme';
 import { supabase } from '@/lib/supabase';
 import { useAsync } from '@/lib/use-async';
 
-import { BossMap, type BossMapHandle, type MapPin } from './boss-map';
+import { BossMap, type BossMapHandle, MAP_NOTE, type MapPin } from './boss-map';
 import { BossSheetBody } from './boss-sheet';
 import { type BossListItem, loadBossHub } from './data';
 import { BASE_DAMAGE_PER_KM, ON_COURSE_BONUS, damagePerKm } from './engine';
@@ -194,7 +194,7 @@ export function BossHomeScreen() {
             <IconLocate color={Colors.text} />
           </RoundBtn>
         </View>
-        <Text style={styles.mapNote}>地図は仮の絵です。本番は実際の地図を使います</Text>
+        {MAP_NOTE ? <Text style={styles.mapNote}>{MAP_NOTE}</Text> : null}
         {h?.active ? (
           <Pressable onPress={() => router.push({ pathname: '/boss/challenge/[id]', params: { id: h.active!.id } })} accessibilityRole="button" style={styles.active}>
             <View style={{ flex: 1 }}>
