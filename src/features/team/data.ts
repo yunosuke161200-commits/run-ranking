@@ -1,3 +1,4 @@
+import { battleSplit, LEAGUE_ID, LEAGUE_NAME, leagueIds, ME, person, rangeOf, totals } from '@/lib/demo-world';
 import { supabase } from '@/lib/supabase';
 
 export type Overview = {
@@ -9,31 +10,39 @@ export type Overview = {
   members: { id: string; name: string; avatar_color: number; avatar_url: string | null }[];
 };
 
-const sample: Overview = {
-  league: { id: 'sample', name: '多摩川ランナーズ', area: '二子玉川〜丸子橋', description: '土曜朝7時に二子玉川で練習会。平日は各自で走って、このランキングで競っています。', invite_code: 'tama2026', member_count: 9, my_role: 'admin' },
-  goal: {
-    title: '12月の共通目標', metric: 'distance', target: 1000, ends_on: '2026-12-31', reward_points: 200,
-    contributions: [
-      { name: 'みさき', is_me: false, avatar_color: 1, value: 190.2 }, { name: 'たけし', is_me: false, avatar_color: 0, value: 182.4 },
-      { name: 'ゆう', is_me: true, avatar_color: 7, value: 171.0 }, { name: 'ケンタ', is_me: false, avatar_color: 2, value: 150.5 },
-      { name: 'さとみ', is_me: false, avatar_color: 3, value: 48.0 },
+/** 見本：チームの数字も、ランキングと同じ記録の一覧から計算する */
+function sampleOverview(): Overview {
+  const ids = leagueIds();
+  const m = rangeOf('month');
+  const km = (id: string) => Math.round(totals(id, m.from, m.to).distanceM / 100) / 10;
+  const contributions = ids
+    .map((id) => ({ name: person(id)!.name, is_me: id === ME, avatar_color: person(id)!.color, value: km(id) }))
+    .filter((c) => c.value > 0)
+    .sort((a, b) => b.value - a.value);
+  // 目標はみんなのふだんの月間距離の合計くらい（少し背伸び）
+  const dim = Number(m.to.slice(8));
+  const target = Math.round((ids.reduce((a, id) => a + person(id)!.weeklyKm, 0) * dim) / 7 / 50) * 50;
+  const [a, b] = battleSplit();
+  const sum = (l: string[]) => Math.round(l.reduce((x, id) => x + km(id), 0) * 10) / 10;
+  return {
+    league: { id: LEAGUE_ID, name: LEAGUE_NAME, area: '二子玉川〜丸子橋', description: '土曜朝7時に二子玉川で練習会。平日は各自で走って、このランキングで競っています。', invite_code: 'tama2026', member_count: ids.length, my_role: 'admin' },
+    goal: { title: `${Number(m.from.slice(5, 7))}月の共通目標`, metric: 'distance', target, ends_on: m.to, reward_points: 200, contributions },
+    battle: {
+      name: '冬のチーム対抗戦', metric: 'avg', ends_on: rangeOf('week').to, win_points: 150,
+      teams: [
+        { name: 'チーム堤防', color: '#1F7FC4', mine: a.includes(ME), members: a.length, total_km: sum(a) },
+        { name: 'チーム坂道', color: '#D9661F', mine: b.includes(ME), members: b.length, total_km: sum(b) },
+      ],
+    },
+    segments: [
+      { id: 's1', name: '多摩川堤防 2km', distance_m: 2000, king: { name: 'みさき', time: 505 }, mine: { time: 511, rank: 2 } },
+      { id: 's2', name: '二子玉の坂 0.6km', distance_m: 600, king: { name: 'りょう', time: 161 }, mine: { time: 182, rank: 5 } },
+      { id: 's3', name: '丸子橋往復 5km', distance_m: 5000, king: { name: 'たけし', time: 1318 }, mine: { time: 1360, rank: 3 } },
     ],
-  },
-  battle: {
-    name: '冬のチーム対抗戦', metric: 'avg', ends_on: '2026-12-21', win_points: 150,
-    teams: [
-      { name: 'チーム堤防', color: '#1F7FC4', mine: true, members: 5, total_km: 441.6 },
-      { name: 'チーム坂道', color: '#D9661F', mine: false, members: 4, total_km: 369.6 },
-    ],
-  },
-  segments: [
-    { id: 's1', name: '多摩川堤防 2km', distance_m: 2000, king: { name: 'みさき', time: 505 }, mine: { time: 511, rank: 2 } },
-    { id: 's2', name: '二子玉の坂 0.6km', distance_m: 600, king: { name: 'りょう', time: 161 }, mine: { time: 182, rank: 5 } },
-    { id: 's3', name: '丸子橋往復 5km', distance_m: 5000, king: { name: 'たけし', time: 1318 }, mine: { time: 1360, rank: 3 } },
-  ],
-  checkpoint: { name: '丸子橋', bonus_points: 50, visitors: 6, visited: true },
-  members: ['たけし', 'ゆう', 'みさき', 'ケンタ', 'さとみ', 'りょう', 'あや', 'こうじ', 'なお'].map((n, i) => ({ id: `u${i}`, name: n, avatar_color: i % 8, avatar_url: null })),
-};
+    checkpoint: { name: '丸子橋', bonus_points: 50, visitors: 6, visited: true },
+    members: ids.map((id) => ({ id, name: person(id)!.name, avatar_color: person(id)!.color, avatar_url: null })),
+  };
+}
 
 export async function loadMyLeagues(): Promise<{ id: string; name: string }[]> {
   if (!supabase) return [{ id: 'sample', name: '多摩川ランナーズ' }];
@@ -43,7 +52,7 @@ export async function loadMyLeagues(): Promise<{ id: string; name: string }[]> {
 }
 
 export async function loadOverview(id: string): Promise<Overview> {
-  if (!supabase) return sample;
+  if (!supabase) return sampleOverview();
   const { data, error } = await supabase.rpc('league_overview', { lg: id });
   if (error) throw error;
   return data as Overview;

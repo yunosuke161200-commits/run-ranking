@@ -22,7 +22,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         const tab = TABS[route.name];
         if (!tab) return null;
         const focused = state.index === i;
-        const color = focused ? Colors.brand : Colors.textMuted;
+        const color = focused ? Colors.text : Colors.textMuted;
         const onPress = () => {
           const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!focused && !e.defaultPrevented) navigateToTab(route.key);
@@ -49,12 +49,10 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    backgroundColor: Colors.card,
-    borderTopWidth: StyleSheet.hairlineWidth * 2,
-    borderTopColor: Colors.track,
+    backgroundColor: '#000000',
     paddingTop: 6,
     paddingHorizontal: 4,
   },
   item: { flex: 1, minHeight: MinTouch, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  label: { fontSize: 11, fontWeight: '700' },
+  label: { fontSize: 11, fontWeight: '600' },
 });

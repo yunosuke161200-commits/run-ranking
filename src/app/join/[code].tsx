@@ -53,8 +53,8 @@ export default function Join() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   content: { flex: 1, padding: Space.l, justifyContent: 'center' },
-  caption: { fontSize: FontSize.small, color: Colors.textMuted, fontWeight: '700' },
-  title: { fontSize: 22, fontWeight: '900', color: Colors.text },
+  caption: { fontSize: FontSize.small, color: Colors.textMuted, fontWeight: '600' },
+  title: { fontSize: 22, fontWeight: '800', color: Colors.text },
   body: { fontSize: FontSize.body, color: Colors.textSub },
   note: { fontSize: FontSize.tiny, color: Colors.textMuted, textAlign: 'center', lineHeight: 16 },
 });

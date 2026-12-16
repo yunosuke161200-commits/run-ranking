@@ -6,13 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconChevronRight } from '@/components/icons';
 import { ScreenHeader } from '@/components/screen-header';
 import { Colors, FontSize, Radius, Space } from '@/constants/theme';
-import { type Metric, type Period, periodCaption } from '@/lib/period';
+import { daysLeft, type Metric, type Period, periodCaption } from '@/lib/period';
 
 import { MyRankCard, PeriodMetricBar, Podium, RankList, ScopeSwitch } from './parts';
 import type { RankingRow, Scope } from './types';
 import { useMyLeagues, useRanking } from './use-ranking';
 
-const METRICS: Metric[] = ['distance', 'elevation', 'count'];
 
 /** S-10 ランキング */
 export function RankingScreen() {
@@ -27,7 +26,7 @@ export function RankingScreen() {
   );
 
   const { rows, error, refreshing, refresh } = useRanking({ scope, leagueId: league?.id ?? null, period, metric });
-  const scopeName = scope === 'league' ? league?.name ?? 'リーグ' : 'フォロー中';
+  const scopeName = scope === 'league' ? league?.name ?? 'チーム' : 'フォロー中';
   const openUser = (r: RankingRow) => router.push(r.isMe ? '/me' : { pathname: '/user/[id]', params: { id: r.userId } });
   const noLeague = scope === 'league' && leagues !== null && leagues.length === 0;
 
@@ -61,15 +60,15 @@ export function RankingScreen() {
           period={period}
           metric={metric}
           onPeriod={setPeriod}
-          onMetric={() => setMetric(METRICS[(METRICS.indexOf(metric) + 1) % METRICS.length])}
+          onMetric={setMetric}
         />
 
         {noLeague ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>まだチームに入っていません</Text>
-            <Text style={styles.emptyBody}>チームを作るか、招待リンクから参加すると、仲間との順位がここに出ます。</Text>
-            <Pressable onPress={() => router.push('/team')} accessibilityRole="button" style={styles.primaryBtn}>
-              <Text style={styles.primaryBtnText}>チームを探す・作る</Text>
+            <Text style={styles.emptyBody}>チームに入ると、仲間との順位がここに出ます。走り始めたばかりの人を歓迎しているチームもあります。</Text>
+            <Pressable onPress={() => router.push('/teams')} accessibilityRole="button" style={styles.primaryBtn}>
+              <Text style={styles.primaryBtnText}>チームを探す</Text>
             </Pressable>
           </View>
         ) : error ? (
@@ -81,14 +80,14 @@ export function RankingScreen() {
           <ActivityIndicator color={Colors.brand} style={{ marginTop: Space.xxl }} />
         ) : (
           <>
-            <MyRankCard scopeName={scopeName} rows={rows} metric={metric} />
+            <MyRankCard scopeName={scopeName} rows={rows} metric={metric} daysLeft={daysLeft(period)} prevLabel={{ day: '昨日', week: '先週', month: '先月', year: '去年' }[period]} />
             <Podium rows={rows} metric={metric} onPress={openUser} />
             <RankList rows={rows} metric={metric} onPress={openUser} />
           </>
         )}
 
         <Pressable onPress={() => router.push('/results')} accessibilityRole="button" style={styles.outlineBtn}>
-          <Text style={styles.outlineBtnText}>先週の結果を見る</Text>
+          <Text style={styles.outlineBtnText}>過去の結果を見る</Text>
           <IconChevronRight color={Colors.text} />
         </Pressable>
       </ScrollView>
@@ -104,18 +103,18 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card, justifyContent: 'center',
   },
   leagueChipOn: { borderColor: Colors.brand, backgroundColor: Colors.brandTint },
-  leagueChipText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textSub },
+  leagueChipText: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
   empty: { backgroundColor: Colors.card, borderRadius: Radius.card, padding: Space.xl, gap: Space.s, alignItems: 'center' },
-  emptyTitle: { fontSize: FontSize.h3, fontWeight: '700', color: Colors.text },
+  emptyTitle: { fontSize: FontSize.h3, fontWeight: '600', color: Colors.text },
   emptyBody: { fontSize: FontSize.body, color: Colors.textSub, textAlign: 'center', lineHeight: 22 },
   primaryBtn: {
     marginTop: Space.s, height: 48, paddingHorizontal: Space.xl, borderRadius: Radius.button,
     backgroundColor: Colors.brand, alignItems: 'center', justifyContent: 'center',
   },
-  primaryBtnText: { color: Colors.onBrand, fontSize: FontSize.body, fontWeight: '700' },
+  primaryBtnText: { color: Colors.onBrand, fontSize: FontSize.body, fontWeight: '600' },
   outlineBtn: {
     height: 48, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Space.s,
   },
-  outlineBtnText: { fontSize: 14, fontWeight: '700', color: Colors.text },
+  outlineBtnText: { fontSize: 14, fontWeight: '600', color: Colors.text },
 });

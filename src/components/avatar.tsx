@@ -35,5 +35,5 @@ export function Avatar({ name, size, colorIndex = 0, url, ring, ringWidth = 2 }:
 
 const styles = StyleSheet.create({
   box: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 },
-  initial: { fontWeight: '900', color: Colors.text },
+  initial: { fontWeight: '800', color: Colors.text },
 });

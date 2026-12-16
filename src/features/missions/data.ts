@@ -1,3 +1,4 @@
+import { ME, medianWeeks, person, rangeOf, runsOf, streakOf, totals } from '@/lib/demo-world';
 import { periodRange, isoDate } from '@/lib/period';
 import { supabase } from '@/lib/supabase';
 
@@ -33,25 +34,51 @@ export function missionTitle(m: Mission) {
 
 export const needXp = (level: number) => 200 * (level + 1);
 
-const sample: MissionsData = {
-  level: 14, xp: 2880, points: 860, streak: 30, week: [true, true, false, false, false, false, false],
-  missions: [
-    { id: 1, cadence: 'daily', code: 'd_run_once', title: '今日1回走る', xp: 30, points: 10, target: 1, progress: 1, claimed: false },
-    { id: 2, cadence: 'daily', code: 'd_early', title: '朝7時までに走り始める', xp: 40, points: 10, target: 1, progress: 1, claimed: false },
-    { id: 3, cadence: 'daily', code: 'd_cheer', title: '仲間の記録を1つ応援する', xp: 20, points: 5, target: 1, progress: 0, claimed: false },
-    { id: 4, cadence: 'weekly', code: 'w_runs3', title: '今週3回走る', xp: 100, points: 30, target: 3, progress: 3, claimed: true },
-    { id: 5, cadence: 'weekly', code: 'w_dist_up', title: '', xp: 120, points: 40, target: 30, progress: 45.4, claimed: false },
-    { id: 6, cadence: 'weekly', code: 'w_elev300', title: '', xp: 120, points: 40, target: 300, progress: 210, claimed: false },
-    { id: 7, cadence: 'weekly', code: 'w_segment', title: 'リーグの区間を1つ走る', xp: 80, points: 20, target: 1, progress: 0, claimed: false },
-    { id: 8, cadence: 'monthly', code: 'm_distance', title: '', xp: 300, points: 100, target: 100, progress: 171, claimed: false },
-    { id: 9, cadence: 'monthly', code: 'm_days20', title: '今月20日走る', xp: 300, points: 100, target: 20, progress: 13, claimed: false },
-    { id: 10, cadence: 'monthly', code: 'm_elevation', title: '', xp: 250, points: 80, target: 1000, progress: 640, claimed: false },
-    { id: 11, cadence: 'monthly', code: 'm_team_goal', title: '', xp: 200, points: 60, target: 50, progress: 38, claimed: false },
-  ],
-};
+/**
+ * 見本：本人の記録から目標と進み具合を作る（サーバーの my_missions と同じ考え方）。
+ * 目標は直近4週の中央値をもとにするので、走り始めの人にも届く数字、走り込む人にも手応えのある数字になる
+ */
+function sampleMissions(): MissionsData {
+  const w = rangeOf('week');
+  const m = rangeOf('month');
+  const t = rangeOf('day');
+  const wk = totals(ME, w.from, w.to);
+  const mo = totals(ME, m.from, m.to);
+  const todayRuns = runsOf(ME).filter((r) => r.date === t.from);
+  const early = todayRuns.some((r) => new Date(new Date(r.startedAt).getTime() + 9 * 3600_000).getUTCHours() < 7);
+  const segs = new Set(runsOf(ME).filter((r) => r.date >= w.from && r.date <= w.to).flatMap((r) => r.segments));
+  const round = (v: number, step: number, min: number) => Math.max(min, Math.round(v / step) * step);
+  const wKm = round(medianWeeks(ME, 4, (x) => x.distanceM / 1000) * 1.05, 5, 5);
+  const wRuns = round(medianWeeks(ME, 4, (x) => x.count), 1, 2);
+  const wElev = round(medianWeeks(ME, 4, (x) => x.elevationM) * 1.05, 50, 50);
+  const dim = Number(m.to.slice(8));
+  const mKm = round((wKm * dim) / 7, 10, 20);
+  const mDays = Math.min(dim, round((medianWeeks(ME, 4, (x) => x.days) * dim) / 7, 1, 4));
+  const mElev = round((wElev * dim) / 7, 100, 200);
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(new Date(`${w.from}T00:00:00Z`).getTime() + i * 86400_000).toISOString().slice(0, 10);
+    return runsOf(ME).some((r) => r.date === d);
+  });
+  const p = person(ME)!;
+  return {
+    level: p.level, xp: 2880, points: 860, streak: streakOf(ME), week,
+    missions: [
+      { id: 1, cadence: 'daily', code: 'd_run_once', title: '今日1回走る', xp: 30, points: 10, target: 1, progress: Math.min(1, todayRuns.length), claimed: false },
+      { id: 2, cadence: 'daily', code: 'd_early', title: '朝7時までに走り始める', xp: 40, points: 10, target: 1, progress: early ? 1 : 0, claimed: false },
+      { id: 3, cadence: 'daily', code: 'd_cheer', title: '仲間の記録を1つ応援する', xp: 20, points: 5, target: 1, progress: 0, claimed: false },
+      { id: 4, cadence: 'weekly', code: 'w_runs3', title: `今週${wRuns}回走る`, xp: 100, points: 30, target: wRuns, progress: wk.count, claimed: false },
+      { id: 5, cadence: 'weekly', code: 'w_dist_up', title: '', xp: 120, points: 40, target: wKm, progress: Math.floor(wk.distanceM / 100) / 10, claimed: false },
+      { id: 6, cadence: 'weekly', code: 'w_elev300', title: '', xp: 120, points: 40, target: wElev, progress: wk.elevationM, claimed: false },
+      { id: 7, cadence: 'weekly', code: 'w_segment', title: 'チームの区間を1つ走る', xp: 80, points: 20, target: 1, progress: Math.min(1, segs.size), claimed: false },
+      { id: 8, cadence: 'monthly', code: 'm_distance', title: '', xp: 300, points: 100, target: mKm, progress: Math.floor(mo.distanceM / 100) / 10, claimed: false },
+      { id: 9, cadence: 'monthly', code: 'm_days20', title: `今月${mDays}日走る`, xp: 300, points: 100, target: mDays, progress: mo.days, claimed: false },
+      { id: 10, cadence: 'monthly', code: 'm_elevation', title: '', xp: 250, points: 80, target: mElev, progress: mo.elevationM, claimed: false },
+    ],
+  };
+}
 
 export async function loadMissions(): Promise<MissionsData> {
-  if (!supabase) return structuredClone(sample);
+  if (!supabase) return sampleMissions();
   const { data: u } = await supabase.auth.getUser();
   const uid = u.user?.id;
   const { start, end } = periodRange('week');
