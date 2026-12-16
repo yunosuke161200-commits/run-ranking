@@ -1,6 +1,6 @@
 /**
  * ボスの出現する時間帯。決まった式で毎日の時間帯を出すので、通信なしで全員に同じ時間が見える。
- * 1日1回、朝6時〜夜9時ごろのどこかで現れて、8〜35時間いる（日本時間）。入門ボスはいつでもいる。
+ * 1日1回、朝5時〜夜9時ごろのどこかで現れて、3〜12時間いる（日本時間）。入門ボスはいつでもいる。
  * ここは他のファイルに依存させない（node --test で直接テストするため）。
  */
 
@@ -22,15 +22,21 @@ function hash(s: string): number {
     h ^= s.charCodeAt(i);
     h = Math.imul(h, 16777619) >>> 0;
   }
-  return h;
+  // 下の桁まで散らす
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  return h >>> 0;
 }
 
 /** d日目（日本時間）の出現時間帯 */
 export function windowOfDay(bossId: string, d: number): { start: number; end: number } {
   const h = hash(`${bossId}:${d}`);
-  const startH = 6 + (h % 15);
+  const startH = 5 + (h % 17);
   const startQ = (h >>> 5) % 4;
-  const lenH = 8 + ((h >>> 9) % 28);
+  const lenH = 3 + ((h >>> 9) % 10);
   const start = dayStart(d) + startH * H + startQ * 15 * 60_000;
   return { start, end: start + lenH * H };
 }

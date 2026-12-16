@@ -117,9 +117,11 @@ export function BossSheetBody({ bossId, win, me, busyElsewhere, onClose }: {
       <View style={[styles.timer, tone]} accessibilityLabel={`${head}。${out ? '消えるまで' : '出現まで'}${fmtShort(win.msLeft)}`}>
         <View>
           <Text style={styles.timerL}>{head}</Text>
-          <Text style={[styles.timerL, { opacity: 0.7 }]}>{out ? (win.phase === 'always' ? '今日の残り' : '消えるまで') : '出現まで'}</Text>
+          <Text style={[styles.timerL, { opacity: 0.7 }]}>{out ? (win.phase === 'always' ? '時間を気にせず挑めます' : '消えるまで') : '出現まで'}</Text>
         </View>
-        <Text style={[styles.timerV, win.msLeft >= 86400_000 && { fontSize: 24 }]}>{fmtClock(win.msLeft)}</Text>
+        <Text style={[styles.timerV, (win.msLeft >= 86400_000 || win.phase === 'always') && { fontSize: 24 }]}>
+          {win.phase === 'always' ? 'いつでも' : fmtClock(win.msLeft)}
+        </Text>
       </View>
 
       {!data ? (
@@ -187,7 +189,7 @@ export function BossSheetBody({ bossId, win, me, busyElsewhere, onClose }: {
             <View style={{ flex: 1 }}>
               <Text style={styles.itemN}>倒すと：{data.item.name}</Text>
               <Text style={styles.itemD}>
-                {SLOT_LABEL[data.item.slot as ItemSlot] ?? data.item.slot}・{data.item.rarity === 'epic' ? 'エピック' : 'レア'}・{b.item.conditionLabel}でダメージ+
+                {SLOT_LABEL[data.item.slot as ItemSlot] ?? data.item.slot}・{data.item.rarity === 'epic' ? 'エピック' : 'レア'}。条件（{b.item.conditionLabel}）を満たすとダメージ+
                 {Math.round(itemBonus(data.item.rarity, 1, false) * 100)}〜{Math.round(itemBonus(data.item.rarity, 5, false) * 100)}%
               </Text>
             </View>

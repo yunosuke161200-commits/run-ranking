@@ -7,14 +7,14 @@ import { HURRY_MS, bossWindow, fmtClock, fmtShort, windowOfDay } from './schedul
 const IDS = ['kokyo', 'komazawa', 'gaien', 'sumida', 'odaiba', 'kiba', 'hikarigaoka', 'kinuta', 'mizumoto'];
 const T = Date.UTC(2026, 11, 16, 3, 0, 0); // 日本時間 12/16 12:00
 
-test('毎日の時間帯は朝6時〜夜9時に始まり、8〜35時間', () => {
+test('毎日の時間帯は朝5時〜夜10時に始まり、3〜12時間', () => {
   for (const id of IDS) {
     for (let d = 20000; d < 20060; d++) {
       const w = windowOfDay(id, d);
       const startJstH = ((w.start + 9 * 3600_000) % 86400_000) / 3600_000;
-      assert.ok(startJstH >= 6 && startJstH < 21, `${id} ${d} ${startJstH}`);
+      assert.ok(startJstH >= 5 && startJstH < 22, `${id} ${d} ${startJstH}`);
       const len = (w.end - w.start) / 3600_000;
-      assert.ok(len >= 8 && len <= 35);
+      assert.ok(len >= 3 && len <= 12);
     }
   }
 });

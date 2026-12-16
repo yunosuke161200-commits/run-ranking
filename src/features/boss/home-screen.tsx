@@ -213,7 +213,7 @@ export function BossHomeScreen() {
                 {rec.b.name}
               </Text>
               <Text style={styles.recM}>
-                どこを走ってもOK・
+                どこでもOK・
                 <Text style={{ color: Colors.text, fontWeight: '800' }}>{perKm > 0 ? `${(Math.ceil((30 / perKm) * 10) / 10).toFixed(1)}km` : '–'}</Text>
                 で倒せる
               </Text>
