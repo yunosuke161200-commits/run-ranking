@@ -5,12 +5,14 @@
 -- ボーナス：週3日以上走ると+30pt。練習会に参加表明して、始まる前後1時間に走り始めたら1回40pt
 -- 数えるのは取り込んだ記録（status = 'accepted' で手入力でないもの）だけ。
 
-create or replace function public.contribution_points(uid uuid, lg uuid, ws date)
+-- upto：この日までの分だけ数える（先週の「今ごろ」と比べるため）
+create or replace function public.contribution_points(uid uuid, lg uuid, ws date, upto date default null)
 returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
   usual numeric; km integer := 0; tm integer := 0; pace integer := 0; boss integer := 0; days integer := 0;
   ev integer := 0; defeated boolean := false; dmg numeric := 0; bonus integer;
+  we date := least(ws + 6, coalesce(upto, ws + 6));
 begin
   select percentile_cont(0.5) within group (order by a.duration_s / (a.distance_m / 1000.0))
     into usual
@@ -23,7 +25,7 @@ begin
     into km, tm, days
     from (select a.local_date, sum(a.distance_m) as m, sum(a.duration_s) as s
             from public.activities a
-           where a.user_id = uid and a.status = 'accepted' and not a.is_manual and a.local_date between ws and ws + 6
+           where a.user_id = uid and a.status = 'accepted' and not a.is_manual and a.local_date between ws and we
            group by a.local_date) d;
 
   if usual is not null then
@@ -31,22 +33,22 @@ begin
       into pace
       from public.activities a
      where a.user_id = uid and a.status = 'accepted' and not a.is_manual and a.distance_m >= 1000 and a.duration_s > 0
-       and a.local_date between ws and ws + 6;
+       and a.local_date between ws and we;
   end if;
 
   select coalesce(sum(c.damage), 0) into dmg
     from public.boss_challenges c
-   where c.user_id = uid and c.league_id = lg and c.local_date between ws and ws + 6 and c.damage is not null;
+   where c.user_id = uid and c.league_id = lg and c.local_date between ws and we and c.damage is not null;
   select exists (
     select 1 from public.boss_challenges c join public.boss_raids r
         on r.league_id = c.league_id and r.boss_id = c.boss_id and r.week_start = ws
-     where c.user_id = uid and c.league_id = lg and c.local_date between ws and ws + 6
+     where c.user_id = uid and c.league_id = lg and c.local_date between ws and we
        and c.damage is not null and r.defeated_at is not null) into defeated;
   boss := round(dmg) + case when defeated then 30 else 0 end;
 
   select count(*) into ev
     from public.league_events e join public.event_attendees t on t.event_id = e.id and t.user_id = uid
-   where e.league_id = lg and (e.starts_at at time zone 'Asia/Tokyo')::date between ws and ws + 6
+   where e.league_id = lg and (e.starts_at at time zone 'Asia/Tokyo')::date between ws and we
      and exists (select 1 from public.activities a
                   where a.user_id = uid and a.status = 'accepted' and not a.is_manual
                     and a.started_at between e.starts_at - interval '1 hour' and e.starts_at + interval '1 hour');
@@ -55,9 +57,9 @@ begin
   return jsonb_build_object('km', km, 'time', tm, 'pace', pace, 'boss', boss, 'bonus', bonus,
                             'total', km + tm + pace + boss + bonus, 'days', days);
 end $$;
-revoke all on function public.contribution_points(uuid, uuid, date) from public, anon, authenticated;
+revoke all on function public.contribution_points(uuid, uuid, date, date) from public, anon, authenticated;
 
--- チームのメンバーの今週の貢献（先週の自分の合計つき）
+-- チームのメンバーの今週の貢献（先週の同じ曜日までの自分の合計つき）
 create or replace function public.league_contribution(lg uuid)
 returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -75,7 +77,7 @@ begin
                        'user_id', p.id, 'nickname', p.nickname, 'avatar_color', p.avatar_color, 'avatar_url', p.avatar_url,
                        'is_me', p.id = me, 'role', m.role,
                        'points', public.contribution_points(p.id, lg, ws),
-                       'last_week', (public.contribution_points(p.id, lg, ws - 7)->>'total')::integer) as x
+                       'last_week', (public.contribution_points(p.id, lg, ws - 7, public.jst_today() - 7)->>'total')::integer) as x
                 from public.league_members m join public.profiles p on p.id = m.user_id
                where m.league_id = lg and m.in_ranking) s), '[]'::jsonb));
 end $$;

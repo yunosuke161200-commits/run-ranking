@@ -57,12 +57,10 @@ export function ContributionView({ leagueId, isAdmin }: { leagueId: string; isAd
               <Text style={{ fontSize: 16 }}> pt</Text>
             </Text>
           </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={styles.youK}>先週の自分より</Text>
-            <Text style={[styles.youDelta, tabular]}>
-              {me.points.total - me.last_week >= 0 ? '+' : ''}
-              {me.points.total - me.last_week} pt
-            </Text>
+          <View style={{ alignItems: 'flex-end', gap: 2 }}>
+            <Text style={styles.youK}>先週の今ごろ</Text>
+            <Text style={[styles.youDelta, tabular]}>{me.last_week} pt</Text>
+            {me.points.total > me.last_week ? <Text style={styles.youUp}>先週を {me.points.total - me.last_week}pt 上回っています</Text> : null}
           </View>
         </View>
       ) : null}
@@ -212,6 +210,7 @@ const styles = StyleSheet.create({
   youK: { fontSize: 12, color: Colors.text, opacity: 0.85 },
   youBig: { fontSize: 40, color: Colors.text, lineHeight: 44, fontFamily: Fonts.num },
   youDelta: { fontSize: 18, color: Colors.text, fontFamily: Fonts.num },
+  youUp: { fontSize: 11, color: Colors.text, fontWeight: '700' },
   card: { backgroundColor: Colors.card, borderRadius: 16, overflow: 'hidden' },
   row: { paddingVertical: 12, paddingHorizontal: 14, borderTopWidth: 1, borderTopColor: '#262626' },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },

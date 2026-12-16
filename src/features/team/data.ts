@@ -1,4 +1,5 @@
 import { battleSplit, LEAGUE_ID, LEAGUE_NAME, leagueIds, ME, person, rangeOf, runsOf, totals } from '@/lib/demo-world';
+import { isoDate } from '@/lib/period';
 import { supabase } from '@/lib/supabase';
 
 import { type ContribBreakdown, contribution, usualPaceOf } from './contribution';
@@ -97,9 +98,13 @@ export type National = { teams: number; rows: NationalRow[] };
 const SAMPLE_BOSS: Record<string, number> = { u3: 214, me: 131, u6: 96, u1: 60, u9: 74, u4: 30 };
 const SAMPLE_EVENT: Record<string, number> = { u3: 1, me: 1, u9: 1 };
 function sampleContribution(): Contribution {
+  const today = new Date(`${rangeOf('day').from}T00:00:00Z`);
+  const sameDayLastWeek = isoDate(new Date(today.getTime() - 7 * 86400_000));
   const weekPts = (id: string, offset: number) => {
-    const w = rangeOf('week', offset);
+    // 先週は「同じ曜日まで」で比べる
+    const w = rangeOf('week', offset, offset ? sameDayLastWeek : undefined);
     const before = rangeOf('week', offset - 4);
+    // いつものペースは、その週より前の4週で決める
     const runs = runsOf(id);
     const toRun = (r: { date: string; distanceM: number; durationS: number }) => ({ date: r.date, distanceM: r.distanceM, durationS: r.durationS });
     const usualPace = usualPaceOf(runs.filter((r) => r.date >= before.from && r.date < w.from).map(toRun));
