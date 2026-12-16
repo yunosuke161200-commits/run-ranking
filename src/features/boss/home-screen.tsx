@@ -197,9 +197,13 @@ export function BossHomeScreen() {
         <Text style={styles.mapNote}>地図は仮の絵です。本番は実際の地図を使います</Text>
         {h?.active ? (
           <Pressable onPress={() => router.push({ pathname: '/boss/challenge/[id]', params: { id: h.active!.id } })} accessibilityRole="button" style={styles.active}>
-            <Text style={styles.activeText} numberOfLines={1}>
-              {h.active.boss_name ?? 'ボス'}をねらっています・走り終わったら確認
-            </Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.activeK}>ねらい中</Text>
+              <Text style={styles.activeText} numberOfLines={1}>
+                {h.active.boss_name ?? 'ボス'}
+              </Text>
+            </View>
+            <Text style={styles.activeGo}>走り終わったら確認</Text>
             <IconChevronRight size={16} color="#000" />
           </Pressable>
         ) : rec ? (
@@ -316,7 +320,9 @@ const styles = StyleSheet.create({
   recGo: { backgroundColor: Colors.brand, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 },
   recGoText: { color: '#000', fontWeight: '800', fontSize: 13 },
   active: { marginHorizontal: 12, backgroundColor: Colors.brand, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  activeText: { flex: 1, color: '#000', fontWeight: '800', fontSize: FontSize.body },
+  activeK: { color: '#000', fontSize: 11, fontWeight: '700', opacity: 0.7 },
+  activeText: { color: '#000', fontWeight: '800', fontSize: FontSize.body },
+  activeGo: { color: '#000', fontWeight: '700', fontSize: 12 },
   near: { paddingHorizontal: 12, gap: 10, paddingBottom: 4 },
   nc: {
     width: 220, backgroundColor: 'rgba(30,30,30,0.96)', borderWidth: 1, borderColor: Colors.line, borderRadius: 16, padding: 8,
