@@ -16,6 +16,7 @@ import { useAsync } from '@/lib/use-async';
 import { loadTeamRanking, recommendTeams } from '@/features/teams/data';
 import { TeamBadges, TeamMark } from '@/features/teams/parts';
 
+import { ContributionView, NationalView } from './contribution-view';
 import { EventsSection } from './events';
 import { createLeague, fmtSegTime, loadMyLeagues, loadOverview, type Overview } from './data';
 
@@ -67,7 +68,10 @@ export function TeamScreen() {
   );
 }
 
+type TeamTab = 'contrib' | 'act' | 'nat';
+
 function TeamPage({ o }: { o: Overview }) {
+  const [tab, setTab] = useState<TeamTab>('contrib');
   const [avg, setAvg] = useState(o.battle?.metric !== 'sum');
   const invite = () => {
     const url = Linking.createURL(`join/${o.league.invite_code}`);
@@ -111,108 +115,119 @@ function TeamPage({ o }: { o: Overview }) {
         ) : null}
       </View>
 
-      <TeamRankLink leagueId={o.league.id} />
+      <Segmented<TeamTab>
+        items={[{ key: 'contrib', label: '貢献' }, { key: 'act', label: 'チームの活動' }, { key: 'nat', label: '全国' }]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === 'contrib' ? <ContributionView leagueId={o.league.id} isAdmin={isAdmin} /> : null}
+      {tab === 'nat' ? <NationalView leagueId={o.league.id} /> : null}
+      {tab === 'act' ? (
+        <>
+          <TeamRankLink leagueId={o.league.id} />
 
-      {o.goal ? <GoalCard g={o.goal} /> : null}
+          {o.goal ? <GoalCard g={o.goal} /> : null}
 
-      <EventsSection leagueId={o.league.id} />
+          <EventsSection leagueId={o.league.id} />
 
-      {o.battle ? (
-        <Card style={{ gap: 12 }}>
-          <H2 right={`${o.battle.ends_on.slice(5).replace('-', '/').replace(/^0/, '')}まで・残り${daysLeft(o.battle.ends_on)}日`}>{o.battle.name}</H2>
-          <Segmented<boolean> compact items={[{ key: true, label: '1人あたり平均' }, { key: false, label: '合計距離' }]} value={avg} onChange={setAvg} />
-          {(() => {
-            const vals = o.battle!.teams.map((t) => (avg ? t.total_km / Math.max(t.members, 1) : t.total_km));
-            const max = Math.max(...vals, 0.001);
-            return o.battle!.teams.map((t, i) => (
-              <View key={t.name} style={{ gap: 6 }}>
-                <View style={styles.between}>
-                  <Text style={[styles.teamRowName, { color: t.color }]}>
-                    {t.name}
-                    <Text style={styles.teamNote}> {t.mine ? `あなたのチーム・${t.members}人` : `${t.members}人`}</Text>
-                  </Text>
-                  <Text style={[styles.teamVal, tabular]}>{vals[i].toFixed(1)}km</Text>
-                </View>
-                <View style={styles.track}>
-                  <View style={{ height: '100%', width: `${(vals[i] / max) * 100}%`, backgroundColor: t.color, borderRadius: 6 }} />
-                </View>
+          {o.battle ? (
+            <Card style={{ gap: 12 }}>
+              <H2 right={`${o.battle.ends_on.slice(5).replace('-', '/').replace(/^0/, '')}まで・残り${daysLeft(o.battle.ends_on)}日`}>{o.battle.name}</H2>
+              <Segmented<boolean> compact items={[{ key: true, label: '1人あたり平均' }, { key: false, label: '合計距離' }]} value={avg} onChange={setAvg} />
+              {(() => {
+                const vals = o.battle!.teams.map((t) => (avg ? t.total_km / Math.max(t.members, 1) : t.total_km));
+                const max = Math.max(...vals, 0.001);
+                return o.battle!.teams.map((t, i) => (
+                  <View key={t.name} style={{ gap: 6 }}>
+                    <View style={styles.between}>
+                      <Text style={[styles.teamRowName, { color: t.color }]}>
+                        {t.name}
+                        <Text style={styles.teamNote}> {t.mine ? `あなたのチーム・${t.members}人` : `${t.members}人`}</Text>
+                      </Text>
+                      <Text style={[styles.teamVal, tabular]}>{vals[i].toFixed(1)}km</Text>
+                    </View>
+                    <View style={styles.track}>
+                      <View style={{ height: '100%', width: `${(vals[i] / max) * 100}%`, backgroundColor: t.color, borderRadius: 6 }} />
+                    </View>
+                  </View>
+                ));
+              })()}
+              <Text style={styles.note}>
+                {o.battle.metric === 'avg'
+                  ? `この対抗戦は「1人あたり平均」で勝敗を決めます。勝ったチームの全員に ${o.battle.win_points}pt`
+                  : `この対抗戦は「合計距離」で勝敗を決めます。勝ったチームの全員に ${o.battle.win_points}pt`}
+              </Text>
+            </Card>
+          ) : null}
+
+          <View style={{ gap: 8 }}>
+            <H2 right={<Term k="segment" />}>区間と区間王</H2>
+            {o.segments.length === 0 ? (
+              <EmptyCard title="区間はまだありません" body={isAdmin ? '管理者メニューから、よく走るコースを区間として登録できます。' : '管理者が区間を登録すると、ここで速さを競えます。'} />
+            ) : (
+              <View style={[cardStyle, { borderRadius: 16, overflow: 'hidden' }]}>
+                {o.segments.map((s, i) => (
+                  <Pressable
+                    key={s.id}
+                    onPress={() => router.push({ pathname: '/segment/[id]', params: { id: s.id } })}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${s.name}の順位表を開く`}
+                    style={[styles.segRow, i > 0 && { borderTopWidth: 1, borderTopColor: Colors.track }]}>
+                    <IconCrown width={22} height={16} color={Colors.gold} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={styles.segName}>{s.name}</Text>
+                      <Text style={styles.segSub}>
+                        {s.king ? `区間王 ${s.king.name}` : 'まだ誰も走っていません'}
+                        {s.mine ? `・あなたは${s.mine.rank}位 ${fmtSegTime(s.mine.time)}` : ''}
+                      </Text>
+                    </View>
+                    <Text style={[styles.segTime, tabular]}>{s.king ? fmtSegTime(s.king.time) : '—'}</Text>
+                    <IconChevronRight color={Colors.textMuted} />
+                  </Pressable>
+                ))}
               </View>
-            ));
-          })()}
-          <Text style={styles.note}>
-            {o.battle.metric === 'avg'
-              ? `この対抗戦は「1人あたり平均」で勝敗を決めます。勝ったチームの全員に ${o.battle.win_points}pt`
-              : `この対抗戦は「合計距離」で勝敗を決めます。勝ったチームの全員に ${o.battle.win_points}pt`}
-          </Text>
-        </Card>
-      ) : null}
+            )}
+          </View>
 
-      <View style={{ gap: 8 }}>
-        <H2 right={<Term k="segment" />}>区間と区間王</H2>
-        {o.segments.length === 0 ? (
-          <EmptyCard title="区間はまだありません" body={isAdmin ? '管理者メニューから、よく走るコースを区間として登録できます。' : '管理者が区間を登録すると、ここで速さを競えます。'} />
-        ) : (
-          <View style={[cardStyle, { borderRadius: 16, overflow: 'hidden' }]}>
-            {o.segments.map((s, i) => (
-              <Pressable
-                key={s.id}
-                onPress={() => router.push({ pathname: '/segment/[id]', params: { id: s.id } })}
-                accessibilityRole="button"
-                accessibilityLabel={`${s.name}の順位表を開く`}
-                style={[styles.segRow, i > 0 && { borderTopWidth: 1, borderTopColor: Colors.track }]}>
-                <IconCrown width={22} height={16} color={Colors.gold} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.segName}>{s.name}</Text>
-                  <Text style={styles.segSub}>
-                    {s.king ? `区間王 ${s.king.name}` : 'まだ誰も走っていません'}
-                    {s.mine ? `・あなたは${s.mine.rank}位 ${fmtSegTime(s.mine.time)}` : ''}
-                  </Text>
+          {o.checkpoint ? (
+            <View style={[cardStyle, styles.spot]}>
+              <View style={styles.spotIcon}>
+                <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={Colors.onBrand} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+                  <Path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11z" />
+                  <Circle cx={12} cy={10} r={2} />
+                </Svg>
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={styles.segName}>今月のスポット：{o.checkpoint.name}</Text>
+                  <Term k="spot" />
                 </View>
-                <Text style={[styles.segTime, tabular]}>{s.king ? fmtSegTime(s.king.time) : '—'}</Text>
-                <IconChevronRight color={Colors.textMuted} />
-              </Pressable>
-            ))}
-          </View>
-        )}
-      </View>
-
-      {o.checkpoint ? (
-        <View style={[cardStyle, styles.spot]}>
-          <View style={styles.spotIcon}>
-            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={Colors.onBrand} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
-              <Path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11z" />
-              <Circle cx={12} cy={10} r={2} />
-            </Svg>
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={styles.segName}>今月のスポット：{o.checkpoint.name}</Text>
-              <Term k="spot" />
+                <Text style={styles.note}>
+                  通ると +{o.checkpoint.bonus_points}pt・{o.checkpoint.visitors}人が通過済み{o.checkpoint.visited ? '（あなたも済み）' : ''}
+                </Text>
+              </View>
             </View>
-            <Text style={styles.note}>
-              通ると +{o.checkpoint.bonus_points}pt・{o.checkpoint.visitors}人が通過済み{o.checkpoint.visited ? '（あなたも済み）' : ''}
-            </Text>
+          ) : null}
+
+          <View style={{ gap: 8 }}>
+            <H2
+              right={
+                <Pressable onPress={() => router.push('/ranking')} accessibilityRole="link" hitSlop={8}>
+                  <Text style={styles.link}>ランキングで見る</Text>
+                </Pressable>
+              }>
+              メンバー
+            </H2>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingRight: 8 }} accessible accessibilityLabel={`メンバー ${o.members.map((m) => m.name).join('、')}`}>
+              {o.members.map((m) => (
+                <View key={m.id} style={{ marginRight: -8 }}>
+                  <Avatar name={m.name} size={38} colorIndex={m.avatar_color} url={m.avatar_url} ring={Colors.card} ringWidth={3} />
+                </View>
+              ))}
+            </View>
           </View>
-        </View>
+        </>
       ) : null}
-
-      <View style={{ gap: 8 }}>
-        <H2
-          right={
-            <Pressable onPress={() => router.push('/ranking')} accessibilityRole="link" hitSlop={8}>
-              <Text style={styles.link}>ランキングで見る</Text>
-            </Pressable>
-          }>
-          メンバー
-        </H2>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingRight: 8 }} accessible accessibilityLabel={`メンバー ${o.members.map((m) => m.name).join('、')}`}>
-          {o.members.map((m) => (
-            <View key={m.id} style={{ marginRight: -8 }}>
-              <Avatar name={m.name} size={38} colorIndex={m.avatar_color} url={m.avatar_url} ring={Colors.card} ringWidth={3} />
-            </View>
-          ))}
-        </View>
-      </View>
     </>
   );
 }
