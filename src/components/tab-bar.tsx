@@ -2,18 +2,17 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { IconFeed, IconMe, IconMission, IconRanking, IconTeam } from '@/components/icons';
+import { IconBoss, IconFeed, IconMe, IconTeam } from '@/components/icons';
 import { Colors, MinTouch } from '@/constants/theme';
 
-const TABS: Record<string, { label: string; Icon: typeof IconRanking }> = {
-  index: { label: 'ランキング', Icon: IconRanking },
+const TABS: Record<string, { label: string; Icon: typeof IconBoss }> = {
+  index: { label: 'ボス', Icon: IconBoss },
   feed: { label: 'フィード', Icon: IconFeed },
-  missions: { label: 'ミッション', Icon: IconMission },
   team: { label: 'チーム', Icon: IconTeam },
   me: { label: 'マイページ', Icon: IconMe },
 };
 
-/** 試作どおりの白いタブバー（選ばれたタブだけティール） */
+/** 黒いタブバー。選ばれたタブは白（ボスのタブはアイコンだけティール） */
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   return (
@@ -22,7 +21,8 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         const tab = TABS[route.name];
         if (!tab) return null;
         const focused = state.index === i;
-        const color = focused ? Colors.brand : Colors.textMuted;
+        const color = focused ? Colors.text : Colors.textMuted;
+        const iconColor = focused && route.name === 'index' ? Colors.brand : color;
         const onPress = () => {
           const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!focused && !e.defaultPrevented) navigateToTab(route.key);
@@ -35,7 +35,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
             accessibilityState={{ selected: focused }}
             accessibilityLabel={tab.label}
             style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}>
-            <tab.Icon color={color} />
+            <tab.Icon color={iconColor} />
             <Text style={[styles.label, { color }]} numberOfLines={1}>
               {tab.label}
             </Text>
@@ -49,12 +49,10 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    backgroundColor: Colors.card,
-    borderTopWidth: StyleSheet.hairlineWidth * 2,
-    borderTopColor: Colors.track,
+    backgroundColor: '#000000',
     paddingTop: 6,
     paddingHorizontal: 4,
   },
   item: { flex: 1, minHeight: MinTouch, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  label: { fontSize: 11, fontWeight: '700' },
+  label: { fontSize: 11, fontWeight: '600' },
 });

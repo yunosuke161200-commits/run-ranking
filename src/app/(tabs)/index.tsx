@@ -1,1 +1,1 @@
-export { RankingScreen as default } from '@/features/ranking/ranking-screen';
+export { BossHomeScreen as default } from '@/features/boss/home-screen';

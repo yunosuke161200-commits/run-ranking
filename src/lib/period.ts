@@ -35,10 +35,22 @@ export function periodRange(period: Period, now = new Date()): { start: Date; en
   }
 }
 
-/** 画面の上に出す期間の説明。例「12/14（月）〜12/20（日）・残り5日」 */
+/** 期間の残り日数（今日も数える。どの画面もこれを使う） */
+export function daysLeft(period: Period, now = new Date()): number {
+  const { end, today } = periodRange(period, now);
+  return days(today, end) + 1;
+}
+
+/** ある日（YYYY-MM-DD）までの残り日数（今日も数える。過ぎていれば0） */
+export function daysLeftUntil(endsOn: string, now = new Date()): number {
+  const { today } = periodRange('day', now);
+  return Math.max(0, days(today, new Date(`${endsOn}T00:00:00Z`)) + 1);
+}
+
+/** 画面の上に出す期間の説明。例「12/14（月）〜12/20（日）・残り6日」（残りは今日を含む） */
 export function periodCaption(period: Period, now = new Date()): string {
   const { start, end, today } = periodRange(period, now);
-  const left = days(today, end);
+  const left = daysLeft(period, now);
   const md = (dt: Date) => `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}（${DOW[dt.getUTCDay()]}）`;
   switch (period) {
     case 'day':

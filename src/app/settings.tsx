@@ -1,10 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { showDialog } from '@/components/dialog';
 import { Card, H2 } from '@/components/ui';
 import { Colors, FontSize, Space } from '@/constants/theme';
 import { requestHealthAccess, syncHealth } from '@/features/import/sync';
+import { Avatar } from '@/components/avatar';
+import { loadBlocked, unblockUser } from '@/features/profile/data';
+import { useAsync } from '@/lib/use-async';
 import { signOut, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
@@ -12,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 export default function Settings() {
   const { demo } = useAuth();
   const [msg, setMsg] = useState<string | null>(null);
+  const blocked = useAsync(loadBlocked, []);
   const source = Platform.OS === 'ios' ? 'ヘルスケア' : 'ヘルスコネクト';
 
   const sync = async () => {
@@ -24,14 +29,14 @@ export default function Settings() {
     }
   };
   const del = () =>
-    Alert.alert('退会する', 'あなたの記録、ルート、フォロー、チームへの参加、ポイントと装飾がすべて消え、元に戻せません。', [
+    showDialog('退会する', 'あなたの記録、ルート、フォロー、チームへの参加、ポイントと装飾がすべて消え、元に戻せません。', [
       { text: 'やめる', style: 'cancel' },
       {
         text: '退会する',
         style: 'destructive',
         onPress: async () => {
           const { error } = (await supabase?.rpc('delete_my_account')) ?? { error: null };
-          if (error) return Alert.alert('退会できませんでした', 'しばらくしてからもう一度お試しください。');
+          if (error) return showDialog('退会できませんでした', 'しばらくしてからもう一度お試しください。');
           await signOut();
           router.replace('/login');
         },
@@ -46,6 +51,34 @@ export default function Settings() {
         <Row label={`${source}の許可を確認する`} onPress={() => requestHealthAccess()} />
         <Row label="今すぐ取り込む" onPress={sync} />
         {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+      </Card>
+      <Card style={{ gap: 4 }}>
+        <H2>プロフィール</H2>
+        <Row label="ニックネームとアイコンの色を変える" onPress={() => router.push('/welcome')} />
+      </Card>
+      <Card style={{ gap: 4 }}>
+        <H2>ブロックした人</H2>
+        {blocked.data && blocked.data.length ? (
+          blocked.data.map((b) => (
+            <View key={b.id} style={styles.blockRow}>
+              <Avatar name={b.name} size={32} colorIndex={b.avatar_color} url={b.avatar_url} />
+              <Text style={styles.blockName}>{b.name}</Text>
+              <Pressable
+                onPress={() =>
+                  showDialog(`${b.name}さんのブロックを解除`, 'また記録や応援が見えるようになります。フォローは元に戻らないので、必要ならもう一度フォローしてください。', [
+                    { text: 'やめる', style: 'cancel' },
+                    { text: '解除する', onPress: () => unblockUser(b.id).then(blocked.reload).catch(() => showDialog('解除できませんでした')) },
+                  ])
+                }
+                accessibilityRole="button"
+                style={styles.unblock}>
+                <Text style={styles.unblockText}>解除</Text>
+              </Pressable>
+            </View>
+          ))
+        ) : (
+          <Text style={[styles.body, { paddingVertical: 8 }]}>ブロックしている人はいません。相手のページの「…」からブロックできます。</Text>
+        )}
       </Card>
       <Card style={{ gap: 4 }}>
         <H2>アカウント</H2>
@@ -69,7 +102,11 @@ const styles = StyleSheet.create({
   content: { padding: Space.l, gap: Space.l },
   body: { fontSize: FontSize.small, color: Colors.textSub, lineHeight: 20 },
   row: { minHeight: 48, justifyContent: 'center', borderTopWidth: 1, borderTopColor: Colors.track },
-  rowText: { fontSize: FontSize.body, fontWeight: '700', color: Colors.text },
-  msg: { fontSize: FontSize.small, color: Colors.brand, fontWeight: '700' },
+  rowText: { fontSize: FontSize.body, fontWeight: '600', color: Colors.text },
+  msg: { fontSize: FontSize.small, color: Colors.brand, fontWeight: '600' },
+  blockRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderTopWidth: 1, borderTopColor: Colors.track },
+  blockName: { flex: 1, fontSize: FontSize.body, fontWeight: '600', color: Colors.text },
+  unblock: { height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, borderColor: Colors.line, justifyContent: 'center' },
+  unblockText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.text },
   note: { fontSize: FontSize.tiny, color: Colors.textMuted, textAlign: 'center' },
 });

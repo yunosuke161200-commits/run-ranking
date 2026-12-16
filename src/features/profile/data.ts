@@ -1,3 +1,4 @@
+import { FOLLOWING, LEAGUE_NAME, leagueIds, ME, person, rangeOf, runsOf, standings, totals } from '@/lib/demo-world';
 import { supabase } from '@/lib/supabase';
 
 export type ProfilePage = {
@@ -18,27 +19,44 @@ export const FRAME_STYLE: Record<string, { color: string; label: string }> = {
   f_laurel: { color: '#FFC83D', label: 'ゴールド' },
 };
 
-const iso = (d: number) => new Date(Date.now() - d * 86400_000).toISOString();
-const sampleMe: ProfilePage = {
-  id: 'me', name: 'ゆう', avatar_url: null, avatar_color: 7, is_private: false, level: 14, is_me: true,
-  title: '30日連続', frame: 'f_simple', name_color: '#0B7F73', followers: 24, following: 31, leagues: 2,
-  follow_status: null, can_view: true, year: { km: 1890, count: 240, elev: 17010 },
-  hall: [
-    { rank: 1, period: 'month', period_start: '2026-11-01', metric: 'distance', place: '多摩川ランナーズ' },
-    { rank: 1, period: 'week', period_start: '2026-12-01', metric: 'distance', place: '多摩川ランナーズ' },
-    { rank: 2, period: 'month', period_start: '2026-10-01', metric: 'distance', place: 'フォロー中' },
-  ],
-  recent: [
-    { id: 'a1', started_at: iso(0), distance_m: 10200, duration_s: 3300, status: 'accepted' },
-    { id: 'a2', started_at: iso(1), distance_m: 5100, duration_s: 1800, status: 'accepted' },
-  ],
-  points: 860, home_mask_m: 500, equipped_frame: 'sample-f_simple',
-};
+/** 見本：記録の一覧からプロフィールを作る（ランキングやマイページと同じ数字になる） */
+function sampleProfile(userId: string): ProfilePage | null {
+  const p = person(userId);
+  if (!p) return null;
+  const y = rangeOf('year');
+  const yt = totals(userId, y.from, y.to);
+  const hall: NonNullable<ProfilePage['hall']> = [];
+  const ids = p.league ? leagueIds() : null;
+  if (ids) {
+    for (let i = 1; i <= 3; i++) {
+      const r = rangeOf('month', -i);
+      const st = standings(ids, 'distance', r.from, r.to).find((x) => x.id === userId);
+      if (st?.rank && st.rank <= 3) hall.push({ rank: st.rank, period: 'month', period_start: r.from, metric: 'distance', place: LEAGUE_NAME });
+    }
+    for (let i = 1; i <= 8; i++) {
+      const r = rangeOf('week', -i);
+      const st = standings(ids, 'distance', r.from, r.to).find((x) => x.id === userId);
+      if (st?.rank === 1) hall.push({ rank: 1, period: 'week', period_start: r.from, metric: 'distance', place: LEAGUE_NAME });
+    }
+  }
+  const me = userId === ME;
+  const frameCode = p.frame === '#FFC83D' ? 'f_laurel' : p.frame ? 'f_simple' : null;
+  return {
+    id: userId, name: p.name, avatar_url: null, avatar_color: p.color, is_private: false, level: p.level, is_me: me,
+    title: p.title, frame: frameCode, name_color: p.nameColor, followers: p.followers, following: p.following, leagues: p.league ? 1 : 0,
+    follow_status: !me && FOLLOWING.includes(userId) ? 'accepted' : null, can_view: true,
+    year: { km: Math.floor(yt.distanceM / 1000), count: yt.count, elev: yt.elevationM },
+    hall,
+    recent: runsOf(userId).slice(0, 5).map((r) => ({ id: r.id, started_at: r.startedAt, distance_m: r.distanceM, duration_s: r.durationS, status: 'accepted' })),
+    points: me ? 860 : null, home_mask_m: me ? 500 : null, equipped_frame: me ? 'sample-f_simple' : null,
+  };
+}
 
 export async function loadProfile(userId: string | null): Promise<ProfilePage> {
   if (!supabase) {
-    if (!userId || userId === 'me') return sampleMe;
-    return { ...sampleMe, id: userId, is_me: false, name: 'みさき', avatar_color: 1, level: 18, title: '多摩川堤防の区間王', frame: null, name_color: '#6A4FD0', followers: 58, following: 40, leagues: 1, points: null, home_mask_m: null };
+    const d = sampleProfile(!userId || userId === 'me' ? ME : userId);
+    if (!d) throw new Error('not_found');
+    return d;
   }
   let uid = userId;
   if (!uid) uid = (await supabase.auth.getUser()).data.user!.id;
@@ -59,7 +77,7 @@ export async function loadFrames(): Promise<Frame[]> {
   return (c.data ?? []).map((x) => ({ id: x.id, code: x.code, name: FRAME_STYLE[x.code]?.label ?? x.name, price: x.price_points, owned: owned.has(x.id) }));
 }
 
-export async function updateMyProfile(patch: Partial<{ is_private: boolean; home_mask_m: number; equipped_frame: string | null; nickname: string }>) {
+export async function updateMyProfile(patch: Partial<{ is_private: boolean; home_mask_m: number; equipped_frame: string | null; nickname: string; avatar_color: number; onboarded: boolean }>) {
   if (!supabase) return;
   const uid = (await supabase.auth.getUser()).data.user!.id;
   const { error } = await supabase.from('profiles').update(patch).eq('id', uid);
@@ -95,4 +113,49 @@ export function hallLabel(h: NonNullable<ProfilePage['hall']>[number]) {
   if (h.period === 'month') return `${d.getUTCMonth() + 1}月の月間${METRIC[h.metric]}`;
   const e = new Date(d.getTime() + 6 * 86400_000);
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()}〜${e.getUTCMonth() + 1}/${e.getUTCDate()} の週間${METRIC[h.metric]}`;
+}
+
+// ---- ブロック ----
+export type Blocked = { id: string; name: string; avatar_color: number; avatar_url: string | null };
+let sampleBlocked: Blocked[] = [];
+
+export async function blockUser(userId: string) {
+  if (!supabase) {
+    {
+      const p = person(userId);
+      sampleBlocked = [...sampleBlocked.filter((b) => b.id !== userId), { id: userId, name: p?.name ?? '？', avatar_color: p?.color ?? 0, avatar_url: null }];
+    }
+    return;
+  }
+  const me = (await supabase.auth.getUser()).data.user!.id;
+  const { error } = await supabase.from('blocks').insert({ blocker_id: me, blocked_id: userId });
+  if (error && error.code !== '23505') throw error;
+}
+
+export async function unblockUser(userId: string) {
+  if (!supabase) {
+    sampleBlocked = sampleBlocked.filter((b) => b.id !== userId);
+    return;
+  }
+  const me = (await supabase.auth.getUser()).data.user!.id;
+  const { error } = await supabase.from('blocks').delete().eq('blocker_id', me).eq('blocked_id', userId);
+  if (error) throw error;
+}
+
+export async function loadBlocked(): Promise<Blocked[]> {
+  if (!supabase) return sampleBlocked.map((b) => ({ ...b }));
+  const { data, error } = await supabase
+    .from('blocks')
+    .select('blocked:profiles!blocks_blocked_id_fkey(id, nickname, avatar_color, avatar_url)')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  type R = { blocked: { id: string; nickname: string; avatar_color: number; avatar_url: string | null } | null };
+  return ((data as unknown as R[]) ?? []).filter((r) => r.blocked).map((r) => ({ id: r.blocked!.id, name: r.blocked!.nickname, avatar_color: r.blocked!.avatar_color, avatar_url: r.blocked!.avatar_url }));
+}
+
+export async function reportUser(userId: string, reason: string) {
+  if (!supabase) return;
+  const me = (await supabase.auth.getUser()).data.user!.id;
+  const { error } = await supabase.from('reports').insert({ reporter_id: me, target_type: 'profile', target_id: userId, reason });
+  if (error && error.code !== '23505') throw error;
 }
