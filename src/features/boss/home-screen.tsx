@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -56,6 +56,7 @@ export function BossHomeScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [sel, setSel] = useState<string | null>(null);
   const [intro, setIntro] = useState(false);
+  const focused = useIsFocused();
 
   // 挑戦から戻ってきたら読み直す
   useFocusEffect(
@@ -244,7 +245,7 @@ export function BossHomeScreen() {
         {selRow ? <BossSheetBody bossId={selRow.b.id} win={selRow.w} me={me} busyElsewhere={!!h?.active} onClose={() => setSel(null)} /> : null}
       </Sheet>
 
-      <Modal visible={intro} transparent animationType="fade" onRequestClose={closeIntro}>
+      <Modal visible={intro && focused} transparent animationType="fade" onRequestClose={closeIntro}>
         <View style={styles.introBg}>
           <View style={styles.introBox}>
             <Text style={styles.introH}>ボス戦の遊び方</Text>
