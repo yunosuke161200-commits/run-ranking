@@ -31,6 +31,18 @@ export type FeedItem = {
   team_id: string | null; team: string | null;
   /** その人のはじめての記録（フィードで目立たせて応援を集める） */
   first_run?: boolean;
+  /** この記録で戦ったボスの結果（討伐カードの飾り） */
+  boss?: FeedBoss | null;
+};
+export type FeedBoss = {
+  boss_id: string; name: string; status: 'defeated' | 'done' | 'failed'; mode: 'solo' | 'team' | 'remote';
+  damage: number | null; item: string | null; stars: number | null; raid_defeated: boolean | null;
+};
+
+/** 見本：ボスと戦った記録（人ごとに最新の1本） */
+const SAMPLE_BOSS_RUN: Record<string, FeedBoss> = {
+  me: { boss_id: 'yoyogi', name: '代々木の大もみ', status: 'defeated', mode: 'solo', damage: 41, item: 'もみの葉キャップ', stars: 4, raid_defeated: null },
+  u3: { boss_id: 'komazawa', name: '駒沢の塔番', status: 'done', mode: 'team', damage: 64, item: null, stars: null, raid_defeated: false },
 };
 
 /** 試作の地図に近い見本のルート（多摩川沿い） */
@@ -171,12 +183,16 @@ export async function loadFeed(): Promise<FeedItem[]> {
         route: sampleFeedRoutes[hashOf(r.id) % sampleFeedRoutes.length],
         team_id: p.league ? LEAGUE_ID : null, team: p.league ? LEAGUE_NAME : null,
         first_run: p.since !== undefined && runsOf(r.userId).at(-1)?.id === r.id,
+        boss: SAMPLE_BOSS_RUN[r.userId] && runsOf(r.userId)[0]?.id === r.id ? SAMPLE_BOSS_RUN[r.userId] : null,
       };
     });
   }
   const { data, error } = await supabase.rpc('feed', { before: null, max_rows: 30 });
   if (error) throw error;
-  return (data as FeedItem[]).map((f) => ({ ...f, distance_m: Number(f.distance_m), likes: Number(f.likes), comments: Number(f.comments) }));
+  return (data as FeedItem[]).map((f) => ({
+    ...f, distance_m: Number(f.distance_m), likes: Number(f.likes), comments: Number(f.comments),
+    boss: f.boss ? { ...f.boss, damage: f.boss.damage == null ? null : Number(f.boss.damage) } : null,
+  }));
 }
 
 export const SOURCE_LABEL: Record<string, string> = { healthkit: 'ヘルスケア', health_connect: 'ヘルスコネクト', coros: 'COROS' };

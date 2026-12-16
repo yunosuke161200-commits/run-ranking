@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Avatar } from '@/components/avatar';
 import { fmtDuration, fmtKm, fmtPace, fmtWhen } from '@/components/ui';
@@ -42,24 +42,42 @@ function HeartIcon({ filled, color }: { filled: boolean; color: string }) {
   );
 }
 
-/** ランの正方形カード：上が地図、下が記録。カードの下に名前とチーム名 */
+/** ランの正方形カード：上が地図、下が記録。カードの下に名前とチーム名。ボスと戦った記録は金の縁・リボン・紋章で飾る */
 export function RunCard({ f, onPress, onLike }: { f: FeedItem; onPress: () => void; onLike: () => void }) {
   const S = 240;
+  const b = f.boss;
+  const won = !!b && (b.status === 'defeated' || !!b.raid_defeated);
+  const title = b
+    ? b.status === 'defeated' ? `${b.name}を撃破` : `${b.name}に${Math.round(b.damage ?? 0)}ダメージ`
+    : runTitle(f.started_at, f.distance_m, f.elevation_gain_m);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${f.nickname}の${runTitle(f.started_at, f.distance_m, f.elevation_gain_m)} ${fmtKm(f.distance_m)}キロ`}
+      accessibilityLabel={`${f.nickname}の${title} ${fmtKm(f.distance_m)}キロ`}
       style={({ pressed }) => [{ width: S }, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
       <View style={[styles.run, { width: S, height: S, backgroundColor: cardColorOf(f.id) }]}>
         <View style={{ height: 134 }}>
           <MapLines width={S} height={134} />
+          {b ? <Emblem /> : null}
           <View style={{ position: 'absolute', top: 24 }}>
             <RouteSketch route={f.route} width={S} height={82} pad={22} />
           </View>
-          <Text style={styles.when}>{fmtWhen(f.started_at)}</Text>
+          {b ? (
+            <View style={styles.ribbonRow}>
+              <View style={styles.ribbon}>
+                <Swords />
+                <Text style={styles.ribbonText}>{b.status === 'defeated' ? 'ボス討伐' : 'ボス戦に参加'}</Text>
+              </View>
+              <Text style={[styles.when, { position: 'relative', top: 0, left: 0 }]}>{fmtWhen(f.started_at)}</Text>
+            </View>
+          ) : (
+            <Text style={styles.when}>{fmtWhen(f.started_at)}</Text>
+          )}
           {f.first_run ? <Text style={styles.first}>はじめてのラン</Text> : null}
-          <Text style={styles.runTitle}>{runTitle(f.started_at, f.distance_m, f.elevation_gain_m)}</Text>
+          <Text style={[styles.runTitle, b && { right: 56 }]} numberOfLines={1}>
+            {title}
+          </Text>
           <Pressable
             onPress={onLike}
             hitSlop={10}
@@ -77,6 +95,7 @@ export function RunCard({ f, onPress, onLike }: { f: FeedItem; onPress: () => vo
           <Stat label="平均ペース" value={fmtPace(f.duration_s, f.distance_m)} unit="/km" />
           <Stat label="獲得標高" value={String(Math.round(f.elevation_gain_m))} unit="m" />
         </View>
+        {b ? <View pointerEvents="none" style={styles.goldEdge} /> : null}
       </View>
       <Text style={styles.who} numberOfLines={1}>
         {f.nickname}
@@ -84,7 +103,38 @@ export function RunCard({ f, onPress, onLike }: { f: FeedItem; onPress: () => vo
       <Text style={styles.sub} numberOfLines={1}>
         {f.team ?? 'フォロー中'}
       </Text>
+      {b ? (
+        <Text style={styles.loot} numberOfLines={1}>
+          {b.status === 'defeated' && b.item
+            ? `★ ${b.item} ★${b.stars ?? 1} を入手`
+            : won
+              ? 'チームで撃破しました'
+              : b.mode === 'solo'
+                ? 'あと少しで倒せそう'
+                : 'チームで撃破まであと少し'}
+        </Text>
+      ) : null}
     </Pressable>
+  );
+}
+
+/** うしろに薄く出す紋章（丸に交差した剣） */
+function Emblem() {
+  return (
+    <Svg width={170} height={170} viewBox="0 0 100 100" style={{ position: 'absolute', right: -30, top: -26, opacity: 0.2 }}>
+      <Circle cx={50} cy={50} r={46} fill="none" stroke={Colors.gold} strokeWidth={4} />
+      <Circle cx={50} cy={50} r={38} fill="none" stroke={Colors.gold} strokeWidth={1.5} />
+      <Path d="M30 70L66 34M62 30l8 8M34 66l-6 6M26 64l10 10" stroke={Colors.gold} strokeWidth={5} strokeLinecap="round" />
+      <Path d="M70 70L34 34M38 30l-8 8M66 66l6 6M74 64L64 74" stroke={Colors.gold} strokeWidth={5} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+function Swords() {
+  return (
+    <Svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="#000000" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M5 19L17 7M15 5l4 4M7 17l-2 2M4 16l4 4" />
+    </Svg>
   );
 }
 
@@ -221,6 +271,11 @@ const styles = StyleSheet.create({
   when: { position: 'absolute', top: 10, left: 12, fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.85)' },
   first: { position: 'absolute', top: 8, right: 10, fontSize: 11, fontWeight: '800', color: '#000000', backgroundColor: '#FFFFFF', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 4, overflow: 'hidden' },
   runTitle: { position: 'absolute', left: 12, bottom: 8, fontSize: 16, fontWeight: '700', color: '#FFFFFF' },
+  ribbonRow: { position: 'absolute', top: 8, left: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  ribbon: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: Colors.gold, borderRadius: 999, paddingLeft: 7, paddingRight: 9, paddingVertical: 3 },
+  ribbonText: { fontSize: 11, fontWeight: '800', color: '#000000' },
+  goldEdge: { ...StyleSheet.absoluteFill, borderRadius: 8, borderWidth: 2, borderColor: Colors.gold },
+  loot: { marginTop: 3, fontSize: 12, fontWeight: '700', color: Colors.gold },
   like: { position: 'absolute', right: 12, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 4 },
   likeText: { fontSize: 12, color: 'rgba(255,255,255,0.9)', fontFamily: Fonts.numMedium },
   stats: { flex: 1, backgroundColor: 'rgba(0,0,0,0.22)', flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, paddingTop: 10, rowGap: 6 },
