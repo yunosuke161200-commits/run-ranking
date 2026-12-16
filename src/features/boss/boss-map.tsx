@@ -1,7 +1,8 @@
-import { Camera, type CameraRef, Map, Marker } from '@maplibre/maplibre-react-native';
+import { Camera, type CameraRef, Images, Map, Marker, type StyleSpecification } from '@maplibre/maplibre-react-native';
 import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import mapStyle from './map-style.json';
 import { type BossMapHandle, type BossMapProps, Pin } from './map-pin';
 
 export type { BossMapHandle, MapPin } from './map-pin';
@@ -9,8 +10,22 @@ export type { BossMapHandle, MapPin } from './map-pin';
 /** 地図の下に出す断り書き（本物の地図なのでなし） */
 export const MAP_NOTE: string | null = null;
 
-/** OpenFreeMap の暗い地図（無料・登録不要。地図データは OpenStreetMap） */
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
+/**
+ * 明るいゲーム風の地図。OpenFreeMap（無料・登録不要。地図データは OpenStreetMap）の
+ * liberty を塗り直したもの。作り方は scripts/map-style/README.md。
+ */
+const STYLE = mapStyle as unknown as StyleSpecification;
+
+/** 地図に置く木と家の絵（公園・森の柄と、お店の場所に置く家） */
+const MAP_IMAGES = {
+  tree: require('@/assets/map/tree.png'),
+  'house-red': require('@/assets/map/house-red.png'),
+  'house-blue': require('@/assets/map/house-blue.png'),
+  'house-yellow': require('@/assets/map/house-yellow.png'),
+  'pat-forest': require('@/assets/map/pat-forest.png'),
+  'pat-park': require('@/assets/map/pat-park.png'),
+  'pat-houses': require('@/assets/map/pat-houses.png'),
+};
 
 /** 画面の下にカードが重なるので、地図の中心を少し上にずらす */
 const PADDING = { top: 0, right: 0, bottom: 200, left: 0 };
@@ -39,7 +54,7 @@ export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap(
   return (
     <Map
       style={StyleSheet.absoluteFill}
-      mapStyle={STYLE_URL}
+      mapStyle={STYLE}
       logo={false}
       compass={false}
       touchRotate={false}
@@ -49,6 +64,7 @@ export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap(
         zoom.current = e.nativeEvent.zoom;
       }}
       accessibilityLabel="ボスの地図">
+      <Images images={MAP_IMAGES} />
       <Camera ref={camera} initialViewState={{ center: [home.lng, home.lat], zoom: toZoom(home.zoom), padding: PADDING }} />
       {me ? (
         <Marker id="me" lngLat={[me.lng, me.lat]} anchor="center">
@@ -72,5 +88,5 @@ const styles = StyleSheet.create({
   me: { width: 60, height: 60, alignItems: 'center' },
   meHalo: { position: 'absolute', width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(77,163,255,0.22)', top: 7 },
   meDot: { position: 'absolute', top: 21, width: 18, height: 18, borderRadius: 9, backgroundColor: '#4DA3FF', borderWidth: 3, borderColor: '#FFFFFF' },
-  meLabel: { position: 'absolute', top: 44, fontSize: 11, color: '#9CC9FF', fontWeight: '700' },
+  meLabel: { position: 'absolute', top: 44, fontSize: 11, color: '#FFFFFF', fontWeight: '800', textShadowColor: '#6B3E1E', textShadowRadius: 3, textShadowOffset: { width: 0, height: 0 } },
 });
