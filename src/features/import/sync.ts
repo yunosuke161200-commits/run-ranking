@@ -56,6 +56,9 @@ export function syncHealth(): Promise<number> {
     const rhr = await p.mod.readRestingHr();
     if (rhr) await supabase.from('profiles').update({ resting_hr: Math.round(rhr) }).eq('id', user.user.id);
 
+    // ご当地ボスの挑戦中なら、取り込んだ記録を挑戦に結びつける
+    if (sent > 0) await supabase.rpc('resolve_my_boss_challenges').then(() => {}, () => {});
+
     if (ds) await supabase.from('data_sources').update({ last_synced_at: startedSync.toISOString() }).eq('id', ds.id);
     else await supabase.from('data_sources').insert({ user_id: user.user.id, kind: p.kind, last_synced_at: startedSync.toISOString() });
     return sent;

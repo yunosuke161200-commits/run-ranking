@@ -66,6 +66,9 @@ function RootStack() {
         <Stack.Screen name="teams/[id]" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
         <Stack.Screen name="segment/[id]" options={{ headerShown: true, title: '区間', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
         <Stack.Screen name="admin" options={{ headerShown: true, title: '管理者メニュー', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
+        <Stack.Screen name="boss/index" options={{ headerShown: true, title: '遠征', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
+        <Stack.Screen name="boss/[id]" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
+        <Stack.Screen name="boss/challenge/[id]" options={{ headerShown: true, title: 'ボス戦', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />

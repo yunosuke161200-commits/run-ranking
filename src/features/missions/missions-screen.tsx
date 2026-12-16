@@ -110,6 +110,14 @@ export function MissionsScreen() {
               </View>
             </Card>
 
+            <Pressable onPress={() => router.push('/boss')} accessibilityRole="button" style={({ pressed }) => [cardStyle, styles.bossEntry, pressed && { opacity: 0.8 }]}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.bossEntryTitle}>ご当地ボス（遠征）</Text>
+                <Text style={styles.bossEntrySub}>皇居や駒沢など都内10か所のボスに挑む</Text>
+              </View>
+              <IconChevronRight size={16} color={Colors.brand} strokeWidth={2.5} />
+            </Pressable>
+
             <View style={{ gap: 8 }}>
               <H2 right={data.streak > 0 ? `${data.streak}日連続で走っています` : '今日走ると連続記録が始まります'}>今週の連続記録</H2>
               <View style={styles.weekRow}>
@@ -188,6 +196,9 @@ function MissionCard({ m, onClaim }: { m: Mission; onClaim: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  bossEntry: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 16 },
+  bossEntryTitle: { fontSize: FontSize.body, fontWeight: '900', color: Colors.text },
+  bossEntrySub: { fontSize: FontSize.small, color: Colors.textMuted },
   safe: { flex: 1, backgroundColor: Colors.background },
   content: { paddingTop: 20, paddingHorizontal: Space.l, paddingBottom: Space.xl, gap: Space.l },
   h1: { fontSize: FontSize.h1, fontWeight: '800', color: Colors.text },
