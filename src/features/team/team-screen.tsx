@@ -199,7 +199,7 @@ function TeamPage({ o }: { o: Overview }) {
       <View style={{ gap: 8 }}>
         <H2
           right={
-            <Pressable onPress={() => router.push('/')} accessibilityRole="link" hitSlop={8}>
+            <Pressable onPress={() => router.push('/ranking')} accessibilityRole="link" hitSlop={8}>
               <Text style={styles.link}>ランキングで見る</Text>
             </Pressable>
           }>

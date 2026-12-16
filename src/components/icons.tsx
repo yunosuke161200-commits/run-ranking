@@ -87,3 +87,58 @@ export function IconCrown({ width = 26, height = 18, color }: { width?: number; 
     </Svg>
   );
 }
+/** ボスのタブ：地図のピンに剣 */
+export function IconBoss({ size = 24, color, strokeWidth = 2 }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
+      <Path d="M9.5 9.5h5M12 7v5" />
+    </Svg>
+  );
+}
+export function IconBook({ size = 22, color, strokeWidth = 1.8 }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
+      <Path d="M5 17a3 3 0 0 1 3-3h11" />
+    </Svg>
+  );
+}
+export function IconPlus({ size = 22, color, strokeWidth = 1.8 }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round">
+      <Path d="M12 5v14M5 12h14" />
+    </Svg>
+  );
+}
+export function IconMinus({ size = 22, color, strokeWidth = 1.8 }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round">
+      <Path d="M5 12h14" />
+    </Svg>
+  );
+}
+export function IconLocate({ size = 22, color, strokeWidth = 1.8 }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round">
+      <Path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+      <Circle cx={12} cy={12} r={6} />
+      <Circle cx={12} cy={12} r={2} fill={color} />
+    </Svg>
+  );
+}
+export function IconStar({ size = 22, color, strokeWidth = 1.8 }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round">
+      <Path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />
+    </Svg>
+  );
+}
+export function IconTrend({ size = 22, color, strokeWidth = 1.8 }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M4 14l4-4 4 3 7-7" />
+      <Path d="M15 6h4v4" />
+    </Svg>
+  );
+}

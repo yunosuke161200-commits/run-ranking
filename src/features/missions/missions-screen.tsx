@@ -112,8 +112,8 @@ export function MissionsScreen() {
 
             <Pressable onPress={() => router.push('/boss')} accessibilityRole="button" style={({ pressed }) => [cardStyle, styles.bossEntry, pressed && { opacity: 0.8 }]}>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.bossEntryTitle}>ご当地ボス（遠征）</Text>
-                <Text style={styles.bossEntrySub}>皇居や駒沢など都内10か所のボスに挑む</Text>
+                <Text style={styles.bossEntryTitle}>今週の小ボスと地図のかけら</Text>
+                <Text style={styles.bossEntrySub}>どこを走っても削れる近所のボスと、あなたの強さ</Text>
               </View>
               <IconChevronRight size={16} color={Colors.brand} strokeWidth={2.5} />
             </Pressable>
