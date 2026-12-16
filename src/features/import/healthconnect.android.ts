@@ -33,8 +33,11 @@ export async function requestHealthPermission() {
   return granted.length > 0;
 }
 
-/** since以降のランニングを読む */
-export async function readRuns(since: Date): Promise<RunRecord[]> {
+/**
+ * since以降に始まったランニングを読む。
+ * ヘルスコネクトにはアンカーがないので、呼ぶ側が7日さかのぼって読む（重複はサーバーが記録IDで弾く）
+ */
+export async function readRuns(since: Date, _anchor: string | null): Promise<{ runs: RunRecord[]; anchor: string | null }> {
   await ready();
   const { records } = await readRecords('ExerciseSession', {
     timeRangeFilter: { operator: 'after', startTime: since.toISOString() },
@@ -66,10 +69,11 @@ export async function readRuns(since: Date): Promise<RunRecord[]> {
       avgHr: hr && 'BPM_AVG' in hr ? Number(hr.BPM_AVG) || null : null,
       steps: stepCount || null,
       isManual: s.metadata?.recordingMethod === 3, // 手入力
-      route: route.length ? route.map((p) => ({ lat: p.latitude, lon: p.longitude, t: new Date(p.time).getTime() })) : null,
+      route: route.length ? route.map((p) => ({ lat: p.latitude, lon: p.longitude, t: new Date(p.time).getTime(), alt: p.altitude?.inMeters })) : null,
+      title: s.title ?? null,
     });
   }
-  return out;
+  return { runs: out, anchor: null };
 }
 
 export async function readRestingHr(): Promise<number | null> {

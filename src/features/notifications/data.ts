@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { LEAGUE_NAME, leagueIds, ME, person, rangeOf, runsOf, standings } from '@/lib/demo-world';
 import { supabase } from '@/lib/supabase';
 
 export type NotificationKind =
@@ -14,19 +15,40 @@ export type Notice = {
 
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 
-/** 見本の通知（試作と同じ顔ぶれ） */
-const sample: Notice[] = [
-  { id: 1, kind: 'overtaken', title: 'たけしさんに抜かれました', body: '今週の距離で3位に下がりました。2位まであと1.4km', link: '/', created_at: ago(25), read: false, actor: { id: 'u1', name: 'たけし', avatar_color: 0, avatar_url: null } },
-  { id: 2, kind: 'comment', title: 'みさきさんがひとことを送りました', body: '「堤防の区間、あと6秒で抜かれるところだった…」', link: '/activity/a1', created_at: ago(70), read: false, actor: { id: 'u3', name: 'みさき', avatar_color: 1, avatar_url: null } },
-  { id: 3, kind: 'cheer', title: 'ケンタさんほか11人が応援しました', body: '今日の朝ラン 10.2km', link: '/activity/a1', created_at: ago(95), read: false, actor: { id: 'u4', name: 'ケンタ', avatar_color: 2, avatar_url: null } },
-  { id: 4, kind: 'follow_request', title: 'はるかさんからフォロー申請', body: null, link: '/user/u11', created_at: ago(180), read: false, actor: { id: 'u11', name: 'はるか', avatar_color: 4, avatar_url: null } },
-  { id: 5, kind: 'segment_pb', title: '多摩川堤防 2km で自己ベスト', body: '8:31。区間王のみさきさんまであと6秒', link: '/activity/a1', created_at: ago(200), read: true, actor: null },
-  { id: 6, kind: 'goal_near', title: '12月の共通目標まであと158km', body: '達成するとチーム全員に200pt。残り16日', link: '/team', created_at: ago(60 * 20), read: true, actor: null },
-  { id: 7, kind: 'overtook', title: 'さとみさんを抜きました', body: '今週の距離で2位に上がりました', link: '/', created_at: ago(60 * 26), read: true, actor: { id: 'u5', name: 'さとみ', avatar_color: 3, avatar_url: null } },
-  { id: 8, kind: 'joined', title: 'なおさんが多摩川ランナーズに参加しました', body: 'ひとこと「ようこそ」を送りましょう', link: '/user/u9', created_at: ago(60 * 30), read: true, actor: { id: 'u9', name: 'なお', avatar_color: 2, avatar_url: null } },
-  { id: 9, kind: 'level_up', title: 'Lv.14 になりました', body: '次のレベルまで 120 XP', link: '/missions', created_at: ago(60 * 50), read: true, actor: null },
-  { id: 10, kind: 'period_result', title: '先週は多摩川ランナーズで1位でした', body: '12/7〜12/13 の週間距離 52.3km', link: '/results', created_at: ago(60 * 24 * 2 + 60), read: true, actor: null },
-];
+/** 見本の通知（ランキングと同じ記録から作るので、順位や距離が画面と合う） */
+function buildSample(): Notice[] {
+  const actor = (id: string) => ({ id, name: person(id)!.name, avatar_color: person(id)!.color, avatar_url: null });
+  const w = rangeOf('week');
+  const st = standings(leagueIds(), 'distance', w.from, w.to).filter((r) => r.rank);
+  const i = st.findIndex((r) => r.id === ME);
+  const km = (m: number) => (Math.floor(m / 100) / 10).toFixed(1);
+  const list: Notice[] = [];
+  if (i > 0) {
+    const above = st[i - 1];
+    list.push({ id: 1, kind: 'overtaken', title: `${person(above.id)!.name}さんに抜かれました`, body: `今週の距離で${st[i].rank}位です。${above.rank}位まであと${km(above.value - st[i].value)}km`, link: '/', created_at: ago(25), read: false, actor: actor(above.id) });
+  } else if (i === 0 && st[1]) {
+    list.push({ id: 1, kind: 'overtook', title: `${person(st[1].id)!.name}さんを抜きました`, body: '今週の距離で1位に上がりました', link: '/', created_at: ago(25), read: false, actor: actor(st[1].id) });
+  }
+  const last = runsOf(ME)[0];
+  if (last) {
+    list.push({ id: 2, kind: 'comment', title: 'みさきさんがひとことを送りました', body: '「堤防の区間、あと6秒で抜かれるところだった…」', link: `/activity/${last.id}`, created_at: ago(70), read: false, actor: actor('u3') });
+    list.push({ id: 3, kind: 'cheer', title: 'ケンタさんほか8人が応援しました', body: `${fmtWhenShort(last.startedAt)}のラン ${km(last.distanceM)}km`, link: `/activity/${last.id}`, created_at: ago(95), read: false, actor: actor('u4') });
+    if (last.segments.includes('s1')) list.push({ id: 5, kind: 'segment_pb', title: '多摩川堤防 2km で自己ベスト', body: '8:31。区間王のみさきさんまであと6秒', link: '/segment/s1', created_at: ago(200), read: true, actor: null });
+  }
+  list.push({ id: 4, kind: 'follow_request', title: 'なおさんからフォロー申請', body: null, link: '/user/u9', created_at: ago(180), read: false, actor: actor('u9') });
+  list.push({ id: 8, kind: 'joined', title: `まことさんが${LEAGUE_NAME}に参加しました`, body: 'ひとこと「ようこそ」を送りましょう', link: '/user/u13', created_at: ago(60 * 5), read: true, actor: actor('u13') });
+  list.push({ id: 9, kind: 'level_up', title: 'Lv.14 になりました', body: '次のレベルまで 120 XP', link: '/missions', created_at: ago(60 * 50), read: true, actor: null });
+  const lw = rangeOf('week', -1);
+  const lst = standings(leagueIds(), 'distance', lw.from, lw.to).find((r) => r.id === ME);
+  if (lst?.rank) list.push({ id: 10, kind: 'period_result', title: `先週は${LEAGUE_NAME}で${lst.rank}位でした`, body: `${md(lw.from)}〜${md(lw.to)} の週間距離 ${km(lst.value)}km`, link: '/results', created_at: ago(60 * 24 * 2 + 60), read: true, actor: null });
+  return list.sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
+const fmtWhenShort = (iso: string) => {
+  const j = new Date(new Date(iso).getTime() + 9 * 3600_000);
+  return `${j.getUTCMonth() + 1}/${j.getUTCDate()}`;
+};
+const sample = buildSample();
 let sampleState = sample.map((n) => ({ ...n }));
 
 type Row = {
