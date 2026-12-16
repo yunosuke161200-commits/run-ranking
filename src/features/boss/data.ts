@@ -1,3 +1,4 @@
+import { LEAGUE_NAME } from '@/lib/demo-world';
 import { supabase } from '@/lib/supabase';
 
 import { type Mode, type Rarity, type Strength } from './engine';
@@ -58,10 +59,10 @@ const todayMmdd = () => {
 // ---------- 見本データ（Supabase未設定のとき） ----------
 const sampleStats = { konjou: 0.75, stamina: 0.52, kire: 0.38, run_days: 12, km: 52, fast_days: 3 };
 const sampleHome: BossHome = {
-  level: 12, stats: sampleStats,
+  level: 14, stats: sampleStats,
   small_boss: { target_km: 10, done_km: 4, run_days: 2, first_week: false },
   map_pieces: 3, weakness_boss: null, challenges_today: 0, daily_limit: 1, active: null,
-  leagues: [{ id: 'demo', name: '世田谷ランナーズ' }],
+  leagues: [{ id: 'demo', name: LEAGUE_NAME }],
 };
 const sampleList = (): BossListItem[] =>
   BOSSES.map((b, i) => ({
@@ -79,18 +80,23 @@ function sampleDetail(id: string): BossDetail {
     id: b.id, spot_name: b.spotName, name: b.name, blurb: b.blurb, course_kind: b.course, lap_m: Math.round(b.lapKm * 1000),
     intro: !!b.intro, in_season: m > 1,
     solo_hp: { yururi: Math.round(30 * m), futsuu: Math.round(80 * m), honki: Math.round(150 * m) },
-    level: 12, stats: sampleStats,
+    level: 14, stats: sampleStats,
     item: { id: b.item.id, name: b.item.name, slot: b.item.slot, rarity: b.item.rarity },
     my_item: b.id === 'kokyo' ? { stars: 2, shards: 1 } : null,
     defeats: b.id === 'kokyo' ? 4 : 0, solo_medal: false, solo_medal_holders: 37, weakness: false,
-    challenges_today: 0, daily_limit: 1,
-    raids: [{ league_id: 'demo', league_name: '世田谷ランナーズ', damage: 120, defeated: false, participants: 4, hp: 321, team_started: true }],
+    challenges_today: [...demoChallenges.values()].filter((c) => c.status !== 'cancelled').length, daily_limit: 1,
+    raids: [{ league_id: 'demo', league_name: LEAGUE_NAME, damage: 120, defeated: false, participants: 4, hp: 321, team_started: true }],
   };
 }
 
 // ---------- 読み込み ----------
 export async function loadBossHub(): Promise<{ home: BossHome; list: BossListItem[] }> {
-  if (!supabase) return { home: structuredClone(sampleHome), list: sampleList() };
+  if (!supabase) {
+    // 見本：この端末で始めた挑戦を、今日の回数と挑戦中に反映する
+    const mine = [...demoChallenges.values()].filter((c) => c.status !== 'cancelled');
+    const active = mine.find((c) => c.status === 'active') ?? null;
+    return { home: { ...structuredClone(sampleHome), challenges_today: mine.length, active }, list: sampleList() };
+  }
   await supabase.rpc('resolve_my_boss_challenges');
   const [h, l] = await Promise.all([supabase.rpc('boss_home'), supabase.rpc('boss_list')]);
   if (h.error) throw h.error;

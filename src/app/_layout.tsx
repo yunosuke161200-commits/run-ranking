@@ -68,8 +68,8 @@ function RootStack() {
         <Stack.Screen name="admin" options={{ headerShown: true, title: '管理者メニュー', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
         <Stack.Screen name="boss/index" options={{ headerShown: true, title: 'あなたの強さ', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
         <Stack.Screen name="boss/zukan" options={{ headerShown: true, title: 'ボス図鑑', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="missions" options={{ headerShown: true, title: 'ミッション', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="ranking" options={{ headerShown: true, title: 'ランキング', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
+        <Stack.Screen name="missions" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
+        <Stack.Screen name="ranking" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
         <Stack.Screen name="boss/[id]" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
         <Stack.Screen name="boss/challenge/[id]" options={{ headerShown: true, title: 'ボス戦', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
       </Stack.Protected>
