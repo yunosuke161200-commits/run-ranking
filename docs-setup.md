@@ -8,14 +8,35 @@
 - `.env` … `.env.example` をコピーして接続先を入れる（gitには入れない）
 
 ## 動かす
-ヘルスケア連携とAppleサインインはExpo Goでは動かないため、開発用ビルドを使う。
-```
+ヘルスケア連携とAppleサインインはExpo Goでは動かないため、EASのクラウドビルドで端末用アプリを作る（Mac不要）。
+`eas.json` のプロファイル：
+- `preview` … 試験用。JSも同梱されるので、入れたらPCなしで単体で動く（実機テストはこれ）
+- `development` … 開発用。PCで `npx expo start --dev-client` を動かし、同じWi-Fiの端末から接続する
+- `production` … ストア提出用
+
+Supabaseの接続先（URLと公開キー）は `eas.json` に入っている。公開キーはアプリに埋め込む前提の値なので、gitに入れてよい。
+
+### Windowsから実機に入れる手順
+前提：Node.js（LTS）とGitを入れておく。iPhoneは Apple Developer Program（有料）への登録が必要。
+
+```powershell
+git clone https://github.com/yunosuke161200-commits/run-ranking
+cd run-ranking
 npm ci
-npx eas-cli@latest build --profile development --platform ios   # Macなしでクラウドビルド
-npx expo start --dev-client
+npx eas-cli@latest login            # Expoアカウント（無料）でログイン
+npx eas-cli@latest init             # EASのプロジェクトを作る（app.jsonにprojectIdが入る）
+
+# iPhone
+npx eas-cli@latest device:create    # 表示されるQRをiPhoneで開き、端末を登録する
+npx eas-cli@latest build --profile preview --platform ios
+#   途中でApple IDのログインを聞かれる → ログインし、証明書やプロファイルは「EASに任せる」でYes
+
+# Android（あれば）
+npx eas-cli@latest build --profile preview --platform android
 ```
+ビルドが終わると（15〜30分ほど）インストール用のQRとリンクが出る。iPhoneは初回だけ「設定 > プライバシーとセキュリティ > デベロッパモード」をオンにして再起動する。
 
 ## 手作業が必要な設定（Supabaseの画面）
 1. Authentication > URL Configuration > Redirect URLs に `runranking://auth-callback` を追加
-2. Authentication > Providers > Apple を有効化（Apple開発者登録後、Services ID と鍵を登録）
+2. Authentication > Providers > Apple を有効化し、Client IDs に `com.runranking.app` を入れる（iPhoneのOS標準サインインはこれだけで動く。Androidのブラウザ経由サインインを使うときだけ Services ID と鍵も登録）
 3. Authentication > Providers > Google を有効化（Google CloudでOAuthクライアントを作成）
