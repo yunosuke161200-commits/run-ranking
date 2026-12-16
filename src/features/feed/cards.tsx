@@ -49,7 +49,7 @@ export function RunCard({ f, onPress, onLike }: { f: FeedItem; onPress: () => vo
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${f.nickname}の${runTitle(f.started_at)} ${fmtKm(f.distance_m)}キロ`}
+      accessibilityLabel={`${f.nickname}の${runTitle(f.started_at, f.distance_m, f.elevation_gain_m)} ${fmtKm(f.distance_m)}キロ`}
       style={({ pressed }) => [{ width: S }, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
       <View style={[styles.run, { width: S, height: S, backgroundColor: cardColorOf(f.id) }]}>
         <View style={{ height: 134 }}>
@@ -58,7 +58,8 @@ export function RunCard({ f, onPress, onLike }: { f: FeedItem; onPress: () => vo
             <RouteSketch route={f.route} width={S} height={82} pad={22} />
           </View>
           <Text style={styles.when}>{fmtWhen(f.started_at)}</Text>
-          <Text style={styles.runTitle}>{runTitle(f.started_at)}</Text>
+          {f.first_run ? <Text style={styles.first}>はじめてのラン</Text> : null}
+          <Text style={styles.runTitle}>{runTitle(f.started_at, f.distance_m, f.elevation_gain_m)}</Text>
           <Pressable
             onPress={onLike}
             hitSlop={10}
@@ -139,9 +140,9 @@ function Tile({ size, color, top, name, children }: { size: number; color: strin
   );
 }
 
-export function TeamTile({ t }: { t: FeaturedTeam }) {
+export function TeamTile({ t, onPress }: { t: FeaturedTeam; onPress: () => void }) {
   return (
-    <View style={{ width: 168 }} accessible accessibilityLabel={`${t.name}、${t.members}人、${t.trend}`}>
+    <Pressable onPress={onPress} style={({ pressed }) => [{ width: 168 }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={`${t.name}、${t.members}人、${t.trend}`}>
       <Tile size={168} color={cardColorOf(t.id + 'team')} name={t.name}>
         <Text style={styles.bigInitial}>{t.name[0]}</Text>
         <Text style={styles.tag}>{t.tag}</Text>
@@ -149,7 +150,7 @@ export function TeamTile({ t }: { t: FeaturedTeam }) {
       <Text style={styles.sub} numberOfLines={1}>
         <Text style={{ color: Colors.text, fontWeight: '600' }}>{t.members}人</Text>・{t.trend}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -164,31 +165,31 @@ function SketchArea({ route, size }: { route: Geo; size: number }) {
   );
 }
 
-export function CourseTile({ c }: { c: Course }) {
+export function CourseTile({ c, onPress }: { c: Course; onPress: () => void }) {
   const km = c.distance_m >= 1000 ? `${(c.distance_m / 1000).toFixed(1)}km` : `${Math.round(c.distance_m)}m`;
   return (
-    <View style={{ width: 168 }} accessible accessibilityLabel={`${c.name}、${km}、最近${c.runners}人が走りました`}>
+    <Pressable onPress={onPress} style={({ pressed }) => [{ width: 168 }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={`${c.name}、${km}、最近${c.runners}人が走りました`}>
       <Tile size={168} color={cardColorOf(c.id + 'course')} top={km} name={c.name}>
         <SketchArea route={c.route} size={168} />
       </Tile>
       <Text style={styles.sub} numberOfLines={1}>
         {c.runners > 0 ? `今月 ${c.runners}人が走りました` : c.league_name}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
-export function KingTile({ id, name, king, time, route }: { id: string; name: string; king: string | null; time: number | null; route: Geo }) {
+export function KingTile({ id, name, king, time, route, onPress }: { id: string; name: string; king: string | null; time: number | null; route: Geo; onPress: () => void }) {
   const t = time ? `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}` : '';
   return (
-    <View style={{ width: 150 }} accessible accessibilityLabel={`${name}、区間王 ${king ?? 'まだいません'} ${t}`}>
+    <Pressable onPress={onPress} style={({ pressed }) => [{ width: 150 }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={`${name}、区間王 ${king ?? 'まだいません'} ${t}`}>
       <Tile size={150} color={cardColorOf(id + 'king')} top={t ? `区間王タイム ${t}` : 'まだ区間王はいません'} name={name}>
         <SketchArea route={route} size={150} />
       </Tile>
       <Text style={styles.sub} numberOfLines={1}>
         区間王 <Text style={{ color: Colors.text, fontWeight: '600' }}>{king ?? '―'}</Text>
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -201,7 +202,7 @@ export function EventCard({ id, md, sub, title, going, onToggle }: { id: string;
         {title}
       </Text>
       <Pressable onPress={onToggle} hitSlop={8} accessibilityRole="button" accessibilityState={{ selected: going }} style={styles.go}>
-        <Text style={styles.goText}>{going ? '参加 ✓' : '行く'}</Text>
+        <Text style={styles.goText}>{going ? '参加予定 ✓' : '参加する'}</Text>
       </Pressable>
     </View>
   );
@@ -218,6 +219,7 @@ const styles = StyleSheet.create({
 
   run: { borderRadius: 8, overflow: 'hidden' },
   when: { position: 'absolute', top: 10, left: 12, fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.85)' },
+  first: { position: 'absolute', top: 8, right: 10, fontSize: 11, fontWeight: '800', color: '#000000', backgroundColor: '#FFFFFF', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 4, overflow: 'hidden' },
   runTitle: { position: 'absolute', left: 12, bottom: 8, fontSize: 16, fontWeight: '700', color: '#FFFFFF' },
   like: { position: 'absolute', right: 12, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 4 },
   likeText: { fontSize: 12, color: 'rgba(255,255,255,0.9)', fontFamily: Fonts.numMedium },

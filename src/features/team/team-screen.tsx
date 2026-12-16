@@ -7,19 +7,19 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Hero } from '@/components/hero';
 import { Avatar } from '@/components/avatar';
-import { IconCrown } from '@/components/icons';
+import { IconChevronRight, IconCrown } from '@/components/icons';
+import { Term } from '@/components/term';
 import { Card, EmptyCard, H2, PrimaryButton, Segmented, cardStyle, fmtNum } from '@/components/ui';
 import { Colors, FontSize, MinTouch, Radius, Space, tabular } from '@/constants/theme';
-import { periodRange } from '@/lib/period';
+import { daysLeftUntil } from '@/lib/period';
 import { useAsync } from '@/lib/use-async';
+import { loadTeamRanking, recommendTeams } from '@/features/teams/data';
+import { TeamBadges, TeamMark } from '@/features/teams/parts';
 
 import { EventsSection } from './events';
 import { createLeague, fmtSegTime, loadMyLeagues, loadOverview, type Overview } from './data';
 
-const daysLeft = (endsOn: string) => {
-  const end = new Date(`${endsOn}T00:00:00Z`).getTime();
-  return Math.max(0, Math.round((end - periodRange('day').today.getTime()) / 86400_000));
-};
+const daysLeft = daysLeftUntil;
 const ROLE: Record<string, string> = { owner: 'あなたは作成者', admin: 'あなたは管理者', member: 'メンバー' };
 
 /** S-40／S-41 チーム（参加中のリーグ） */
@@ -111,6 +111,8 @@ function TeamPage({ o }: { o: Overview }) {
         ) : null}
       </View>
 
+      <TeamRankLink leagueId={o.league.id} />
+
       {o.goal ? <GoalCard g={o.goal} /> : null}
 
       <EventsSection leagueId={o.league.id} />
@@ -146,13 +148,18 @@ function TeamPage({ o }: { o: Overview }) {
       ) : null}
 
       <View style={{ gap: 8 }}>
-        <H2>区間と区間王</H2>
+        <H2 right={<Term k="segment" />}>区間と区間王</H2>
         {o.segments.length === 0 ? (
           <EmptyCard title="区間はまだありません" body={isAdmin ? '管理者メニューから、よく走るコースを区間として登録できます。' : '管理者が区間を登録すると、ここで速さを競えます。'} />
         ) : (
           <View style={[cardStyle, { borderRadius: 16, overflow: 'hidden' }]}>
             {o.segments.map((s, i) => (
-              <View key={s.id} style={[styles.segRow, i > 0 && { borderTopWidth: 1, borderTopColor: Colors.track }]}>
+              <Pressable
+                key={s.id}
+                onPress={() => router.push({ pathname: '/segment/[id]', params: { id: s.id } })}
+                accessibilityRole="button"
+                accessibilityLabel={`${s.name}の順位表を開く`}
+                style={[styles.segRow, i > 0 && { borderTopWidth: 1, borderTopColor: Colors.track }]}>
                 <IconCrown width={22} height={16} color={Colors.gold} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.segName}>{s.name}</Text>
@@ -162,7 +169,8 @@ function TeamPage({ o }: { o: Overview }) {
                   </Text>
                 </View>
                 <Text style={[styles.segTime, tabular]}>{s.king ? fmtSegTime(s.king.time) : '—'}</Text>
-              </View>
+                <IconChevronRight color={Colors.textMuted} />
+              </Pressable>
             ))}
           </View>
         )}
@@ -177,7 +185,10 @@ function TeamPage({ o }: { o: Overview }) {
             </Svg>
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.segName}>今月のスポット：{o.checkpoint.name}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Text style={styles.segName}>今月のスポット：{o.checkpoint.name}</Text>
+              <Term k="spot" />
+            </View>
             <Text style={styles.note}>
               通ると +{o.checkpoint.bonus_points}pt・{o.checkpoint.visitors}人が通過済み{o.checkpoint.visited ? '（あなたも済み）' : ''}
             </Text>
@@ -203,6 +214,50 @@ function TeamPage({ o }: { o: Overview }) {
         </View>
       </View>
     </>
+  );
+}
+
+/** アプリ全体のチーム順位への入口 */
+function TeamRankLink({ leagueId }: { leagueId: string }) {
+  const q = useAsync(() => loadTeamRanking('week'), []);
+  const me = q.data?.find((r) => r.id === leagueId);
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      <Pressable onPress={() => router.push({ pathname: '/teams', params: { tab: 'ranking' } })} accessibilityRole="button" style={styles.linkCard}>
+        <Text style={styles.linkCaption}>全体のチーム順位</Text>
+        <Text style={[styles.linkValue, tabular]}>{me ? `${me.rank}位` : '—'}<Text style={styles.linkUnit}>{me ? ` ／${q.data!.length}` : ''}</Text></Text>
+      </Pressable>
+      <Pressable onPress={() => router.push('/teams')} accessibilityRole="button" style={styles.linkCard}>
+        <Text style={styles.linkCaption}>ほかのチーム</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Text style={styles.linkValueSm}>探す</Text>
+          <IconChevronRight color={Colors.text} />
+        </View>
+      </Pressable>
+    </View>
+  );
+}
+
+/** チーム未所属のとき：おすすめのチームと、探す入口 */
+function FindTeams() {
+  const q = useAsync(recommendTeams, []);
+  return (
+    <Card style={{ gap: 12 }}>
+      <H2>
+        あなたに合いそうなチーム
+      </H2>
+      {(q.data ?? []).map((t) => (
+        <Pressable key={t.id} onPress={() => router.push({ pathname: '/teams/[id]', params: { id: t.id } })} accessibilityRole="button" style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <TeamMark id={t.id} name={t.name} size={44} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={styles.segName} numberOfLines={1}>{t.name}</Text>
+            <TeamBadges t={t} showJoin={false} />
+          </View>
+          <IconChevronRight color={Colors.textMuted} />
+        </Pressable>
+      ))}
+      <PrimaryButton label="チームを探す" onPress={() => router.push('/teams')} />
+    </Card>
   );
 }
 
@@ -294,6 +349,8 @@ function NoTeam({ onCreated }: { onCreated: (id: string) => void }) {
       <Text style={styles.h1} accessibilityRole="header">
         チーム
       </Text>
+      <Text style={styles.desc}>一緒に走る仲間が見つかります。走り始めたばかりの人を歓迎しているチームもあります。</Text>
+      <FindTeams />
       <Card style={{ gap: 12 }}>
         <H2>招待コードで参加する</H2>
         <TextInput value={code} onChangeText={setCode} placeholder="招待コード（8文字）" placeholderTextColor={Colors.textFaint} autoCapitalize="none" style={styles.input} accessibilityLabel="招待コード" />
@@ -346,5 +403,10 @@ const styles = StyleSheet.create({
   push: { borderRadius: 14, padding: 12, gap: 2 },
   pushTitle: { fontSize: FontSize.body, fontWeight: '800', color: Colors.onHero },
   pushBody: { fontSize: FontSize.small, fontWeight: '600', color: 'rgba(255,255,255,0.85)' },
+  linkCard: { flex: 1, backgroundColor: Colors.card, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, gap: 2 },
+  linkCaption: { fontSize: 12, fontWeight: '600', color: Colors.textMuted },
+  linkValue: { fontSize: 22, color: Colors.text },
+  linkValueSm: { fontSize: 17, fontWeight: '700', color: Colors.text, lineHeight: 28 },
+  linkUnit: { fontSize: 13, color: Colors.textMuted },
   input: { height: 48, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line, paddingHorizontal: 14, fontSize: FontSize.body, color: Colors.text, backgroundColor: Colors.card },
 });

@@ -14,10 +14,11 @@ import {
   loadMembers, loadMyRoutes, loadReports, type MyRoute, pointAt, REPORT_REASON, type Report,
 } from './data';
 import { RoutePicker } from './route-picker';
+import { answerJoinRequest, EXPERIENCES, type JoinRequest, loadJoinRequests, loadTeamSettings, paceRange, saveTeamSettings, type TeamSettings } from '@/features/teams/data';
 
-type Tab = 'reports' | 'goal' | 'battle' | 'segment' | 'spot';
+type Tab = 'requests' | 'reports' | 'settings' | 'goal' | 'battle' | 'segment' | 'spot';
 const TABS: { key: Tab; label: string }[] = [
-  { key: 'reports', label: '通報' }, { key: 'goal', label: '共通目標' }, { key: 'battle', label: 'チーム対抗戦' },
+  { key: 'requests', label: '参加申請' }, { key: 'reports', label: '通報' }, { key: 'settings', label: '公開設定' }, { key: 'goal', label: '共通目標' }, { key: 'battle', label: 'チーム対抗戦' },
   { key: 'segment', label: '区間' }, { key: 'spot', label: 'スポット' },
 ];
 
@@ -25,16 +26,19 @@ const TABS: { key: Tab; label: string }[] = [
 export function AdminScreen() {
   const { league } = useLocalSearchParams<{ league?: string }>();
   const lg = league ?? 'sample';
-  const [tab, setTab] = useState<Tab>('reports');
   const reports = useAsync(() => loadReports(lg), [lg]);
+  const requests = useAsync(() => loadJoinRequests(lg), [lg]);
+  const [tab, setTab] = useState<Tab | null>(null);
+  // 参加申請が来ていれば最初にそれを見せる
+  const current: Tab = tab ?? (requests.data?.length ? 'requests' : 'reports');
   const done = (title: string, body: string) => showDialog(title, body, [{ text: 'チームに戻る', onPress: () => router.back() }]);
 
   return (
     <ScrollView style={{ backgroundColor: Colors.background }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {TABS.map((t) => {
-          const on = t.key === tab;
-          const n = t.key === 'reports' ? reports.data?.length ?? 0 : 0;
+          const on = t.key === current;
+          const n = t.key === 'reports' ? reports.data?.length ?? 0 : t.key === 'requests' ? requests.data?.length ?? 0 : 0;
           return (
             <Pressable key={t.key} onPress={() => setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.tab, on && styles.tabOn]}>
               <Text style={[styles.tabText, on && { color: Colors.onBrand }]}>{t.label}</Text>
@@ -47,11 +51,13 @@ export function AdminScreen() {
           );
         })}
       </ScrollView>
-      {tab === 'reports' ? <Reports list={reports.data} reload={reports.reload} /> : null}
-      {tab === 'goal' ? <GoalForm lg={lg} onDone={() => done('共通目標を始めました', 'メンバー全員のチーム画面に出ます。8割まで来たら、追い込みの通知が届きます。')} /> : null}
-      {tab === 'battle' ? <BattleForm lg={lg} onDone={() => done('チーム対抗戦を始めました', 'メンバー全員に、どちらのチームかが通知されます。')} /> : null}
-      {tab === 'segment' ? <SegmentForm lg={lg} onDone={() => done('区間を作りました', 'これから走った記録で、自動で区間タイムが付きます。')} /> : null}
-      {tab === 'spot' ? <SpotForm lg={lg} onDone={() => done('スポットを置きました', '期間中にそこを通ったメンバーにボーナスが入ります。')} /> : null}
+      {current === 'requests' ? <Requests list={requests.data} reload={requests.reload} /> : null}
+      {current === 'settings' ? <SettingsForm lg={lg} /> : null}
+      {current === 'reports' ? <Reports list={reports.data} reload={reports.reload} /> : null}
+      {current === 'goal' ? <GoalForm lg={lg} onDone={() => done('共通目標を始めました', 'メンバー全員のチーム画面に出ます。8割まで来たら、追い込みの通知が届きます。')} /> : null}
+      {current === 'battle' ? <BattleForm lg={lg} onDone={() => done('チーム対抗戦を始めました', 'メンバー全員に、どちらのチームかが通知されます。')} /> : null}
+      {current === 'segment' ? <SegmentForm lg={lg} onDone={() => done('区間を作りました', 'これから走った記録で、自動で区間タイムが付きます。')} /> : null}
+      {current === 'spot' ? <SpotForm lg={lg} onDone={() => done('スポットを置きました', '期間中にそこを通ったメンバーにボーナスが入ります。')} /> : null}
     </ScrollView>
   );
 }
@@ -82,6 +88,9 @@ function Reports({ list, reload }: { list: Report[] | null; reload: () => void }
               <Text style={styles.link}>記録を見る</Text>
             </Pressable>
           ) : null}
+          {r.activity_status === 'pending' ? (
+            <Text style={styles.sub}>自動チェックで保留にしています。いまは順位に入っていません。「問題なし」を押すと順位に入ります。</Text>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => dismissReport(r).then(reload)} accessibilityRole="button" style={[styles.ghost, { flex: 1 }]}>
               <Text style={styles.ghostText}>問題なし</Text>
@@ -101,6 +110,114 @@ function Reports({ list, reload }: { list: Report[] | null; reload: () => void }
         </Card>
       ))}
     </>
+  );
+}
+
+// ---- 参加申請 ----
+const expLabel = (k: string | null) => EXPERIENCES.find((e) => e.key === k)?.label ?? null;
+function Requests({ list, reload }: { list: JoinRequest[] | null; reload: () => void }) {
+  if (!list) return <ActivityIndicator color={Colors.brand} style={{ marginTop: Space.xl }} />;
+  if (list.length === 0) return <EmptyCard title="参加申請はありません" body="「チームを探す」から申請が届くと、ここに出ます。公開設定で「すぐ参加できる」にすると、申請なしで入れます。" />;
+  const answer = (r: JoinRequest, ok: boolean) =>
+    answerJoinRequest(r.id, ok)
+      .then(() => {
+        reload();
+        if (ok) showDialog(`${r.name}さんが参加しました`, 'チームのみんなに「新しいメンバー」として知らせます。最初の1本に応援を送ってあげてください。');
+      })
+      .catch(() => showDialog('できませんでした', '時間をおいてもう一度試してください。'));
+  return (
+    <>
+      <Text style={styles.lead}>承認するとすぐにメンバーになります。見送っても本人には「今回は見送り」とだけ伝わり、理由は届きません。</Text>
+      {list.map((r) => (
+        <Card key={r.id} style={{ gap: 10 }} padding={14}>
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Avatar name={r.name} size={36} colorIndex={r.avatar_color} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.title}>{r.name}</Text>
+              <Text style={styles.sub}>{[expLabel(r.experience), fmtWhen(r.created_at)].filter(Boolean).join('・')}</Text>
+            </View>
+          </View>
+          {r.message ? (
+            <View style={styles.actBox}>
+              <Text style={styles.actText}>{r.message}</Text>
+            </View>
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable onPress={() => answer(r, false)} accessibilityRole="button" style={[styles.ghost, { flex: 1 }]}>
+              <Text style={styles.ghostText}>見送る</Text>
+            </Pressable>
+            <Pressable onPress={() => answer(r, true)} accessibilityRole="button" style={[styles.approve, { flex: 1 }]}>
+              <Text style={styles.approveText}>承認する</Text>
+            </Pressable>
+          </View>
+        </Card>
+      ))}
+    </>
+  );
+}
+
+// ---- 公開設定 ----
+const PACE_STEPS = [null, 270, 300, 330, 360, 390, 420, 480] as const;
+const paceLabel = (s: number | null) => (s ? `${Math.floor(s / 60)}'${String(s % 60).padStart(2, '0')}` : '指定なし');
+function SettingsForm({ lg }: { lg: string }) {
+  const loaded = useAsync(() => loadTeamSettings(lg), [lg]);
+  const [v, setV] = useState<TeamSettings | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (loaded.data) setV(loaded.data);
+  }, [loaded.data]);
+  if (!v) return <ActivityIndicator color={Colors.brand} style={{ marginTop: Space.xl }} />;
+  const set = (p: Partial<TeamSettings>) => setV({ ...v, ...p });
+  const toggles: { key: 'is_public' | 'beginner_welcome'; label: string; sub: string }[] = [
+    { key: 'is_public', label: '「チームを探す」に出す', sub: 'オフにすると、招待リンクを知っている人だけが入れます' },
+    { key: 'beginner_welcome', label: '初心者歓迎', sub: 'チームの紹介に「初心者歓迎」が付き、走り始めた人のおすすめに出やすくなります' },
+  ];
+  const save = () => {
+    setBusy(true);
+    saveTeamSettings(lg, v)
+      .then(() => showDialog('保存しました', v.is_public ? '「チームを探す」に今の内容で出ます。' : '「チームを探す」には出ません。'))
+      .catch(() => showDialog('保存できませんでした', '時間をおいてもう一度試してください。'))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <Card style={{ gap: 14 }}>
+      <H2>チームの紹介と参加のしかた</H2>
+      <Text style={styles.lead}>公開すると、チーム名・紹介文・人数・今週の1人あたりの距離が、メンバー以外にも見えます。メンバー一人ひとりの記録やルートは見えません。</Text>
+      {toggles.map((t) => {
+        const on = v[t.key];
+        return (
+          <Pressable key={t.key} onPress={() => set({ [t.key]: !on } as Partial<TeamSettings>)} accessibilityRole="switch" accessibilityState={{ checked: on }} style={styles.toggleRow}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.title}>{t.label}</Text>
+              <Text style={styles.sub}>{t.sub}</Text>
+            </View>
+            <View style={[styles.switch, on && styles.switchOn]}>
+              <View style={[styles.knob, on && { alignSelf: 'flex-end' }]} />
+            </View>
+          </Pressable>
+        );
+      })}
+      <View style={{ gap: 6 }}>
+        <Text style={styles.label}>参加のしかた</Text>
+        <Choice values={[0, 1]} value={v.join_mode === 'open' ? 0 : 1} onChange={(i) => set({ join_mode: i === 0 ? 'open' : 'approval' })} labels={['すぐ参加できる', '管理者が承認']} />
+      </View>
+      <View style={{ gap: 6 }}>
+        <Text style={styles.label}>ふだんのペース（速いほう）</Text>
+        <Choice values={PACE_STEPS.map((_, i) => i)} value={PACE_STEPS.indexOf(v.pace_fast_s as never)} onChange={(i) => set({ pace_fast_s: PACE_STEPS[i] })} labels={PACE_STEPS.map(paceLabel)} />
+        <Text style={styles.label}>ふだんのペース（ゆっくりなほう）</Text>
+        <Choice values={PACE_STEPS.map((_, i) => i)} value={PACE_STEPS.indexOf(v.pace_slow_s as never)} onChange={(i) => set({ pace_slow_s: PACE_STEPS[i] })} labels={PACE_STEPS.map(paceLabel)} />
+        <Text style={styles.preview}>紹介ではこう見えます：{paceRange(v.pace_fast_s, v.pace_slow_s) ?? 'ペースの目安なし'}</Text>
+      </View>
+      <View style={{ gap: 4 }}>
+        <Text style={styles.label}>紹介文</Text>
+        <TextInput value={v.description ?? ''} onChangeText={(t) => set({ description: t })} multiline maxLength={200} placeholder="どんな人が、いつ、どこで走っているか" placeholderTextColor={Colors.textFaint} style={[styles.input, styles.multi]} accessibilityLabel="紹介文" />
+      </View>
+      <View style={{ gap: 4 }}>
+        <Text style={styles.label}>代表からひとこと</Text>
+        <TextInput value={v.owner_message ?? ''} onChangeText={(t) => set({ owner_message: t })} multiline maxLength={120} placeholder="例：歩いてもOK。まずは土曜の朝練に来てみてください" placeholderTextColor={Colors.textFaint} style={[styles.input, styles.multi]} accessibilityLabel="代表からひとこと" />
+      </View>
+      <PrimaryButton label={busy ? '保存中…' : '保存する'} onPress={save} disabled={busy} />
+    </Card>
   );
 }
 
@@ -402,6 +519,13 @@ const styles = StyleSheet.create({
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 },
   memberName: { flex: 1, fontSize: FontSize.small, fontWeight: '600', color: Colors.text },
   swap: { fontSize: FontSize.small, color: Colors.textFaint, fontWeight: '800' },
+  approve: { height: 42, borderRadius: Radius.button, backgroundColor: Colors.brand, alignItems: 'center', justifyContent: 'center' },
+  approveText: { fontSize: 14, fontWeight: '700', color: Colors.onBrand },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  switch: { width: 46, height: 28, borderRadius: 14, backgroundColor: Colors.line, padding: 3, justifyContent: 'center' },
+  switchOn: { backgroundColor: Colors.brand },
+  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff' },
+  multi: { height: 84, paddingTop: 10, textAlignVertical: 'top' },
   pill: { height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: Colors.line, justifyContent: 'center', backgroundColor: Colors.card },
   pillOn: { backgroundColor: Colors.brand, borderColor: Colors.brand },
   pillText: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
