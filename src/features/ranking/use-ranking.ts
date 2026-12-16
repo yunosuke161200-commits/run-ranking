@@ -10,6 +10,7 @@ type RpcRow = {
   user_id: string; nickname: string; avatar_url: string | null; avatar_color: number; level: number;
   title: string | null; frame: string | null; name_color: string | null;
   value: number | string; rank: number | null; has_simple: boolean; is_me: boolean;
+  is_rookie?: boolean; prev_value?: number | string | null;
 };
 
 const FRAME_COLORS: Record<string, string> = { f_simple: '#0B7F73', f_double: '#0B7F73', f_laurel: '#FFC83D' };
@@ -24,6 +25,7 @@ async function fetchRanking(q: RankingQuery, atDate?: string): Promise<RankingRo
     userId: r.user_id, name: r.nickname, avatarUrl: r.avatar_url, avatarColor: r.avatar_color, level: r.level,
     title: r.title, frameColor: r.frame ? FRAME_COLORS[r.frame] ?? null : null, nameColor: r.name_color,
     value: Number(r.value), rank: r.rank, delta: null, simple: r.has_simple, isMe: r.is_me,
+    rookie: !!r.is_rookie, prevValue: r.prev_value == null ? undefined : Number(r.prev_value),
   }));
 }
 

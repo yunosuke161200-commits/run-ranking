@@ -1,4 +1,5 @@
 import { isoDate, periodRange } from '@/lib/period';
+import { leagueIds, person, rangeOf, totals } from '@/lib/demo-world';
 import { supabase } from '@/lib/supabase';
 
 export type Coord = [number, number]; // [経度, 緯度]
@@ -14,11 +15,13 @@ export const REPORT_REASON: Record<string, string> = { vehicle: '乗り物を使
 
 // ---- 見本 ----
 const tamagawa: Coord[] = [[139.6265, 35.6105], [139.63, 35.609], [139.6345, 35.606], [139.64, 35.6025], [139.6455, 35.599], [139.65, 35.5975], [139.652, 35.599], [139.649, 35.601], [139.642, 35.6045], [139.635, 35.608], [139.629, 35.61]];
-const sampleMembers: Member[] = [
-  ['たけし', 0, 182.4], ['ゆう', 7, 171.0], ['みさき', 1, 190.2], ['ケンタ', 2, 150.5], ['さとみ', 3, 120.3], ['りょう', 6, 98.0], ['あや', 5, 88.6], ['こうじ', 4, 70.2], ['なお', 2, 52.0],
-].map(([name, c, km], i) => ({ id: `u${i}`, name: name as string, avatar_color: c as number, avatar_url: null, month_km: km as number }));
+const sampleMembers = (): Member[] => {
+  const m = rangeOf('month');
+  return leagueIds().map((id) => ({ id, name: person(id)!.name, avatar_color: person(id)!.color, avatar_url: null, month_km: Math.round(totals(id, m.from, m.to).distanceM / 100) / 10 }));
+};
 let sampleReports: Report[] = [
-  { id: 'r1', target_type: 'activity', target_id: 'f3', reason: 'vehicle', created_at: new Date(Date.now() - 3 * 3600_000).toISOString(), count: 2, distance_m: 15000, duration_s: 2400, started_at: new Date(Date.now() - 20 * 3600_000).toISOString(), activity_status: 'accepted', owner_name: 'ケンタ', owner_color: 2 },
+  // 世界記録より速いペースなので、自動チェックで保留になった記録（順位にはまだ入っていない）
+  { id: 'r1', target_type: 'activity', target_id: 'held-u4', reason: 'vehicle', created_at: new Date(Date.now() - 3 * 3600_000).toISOString(), count: 2, distance_m: 15000, duration_s: 2400, started_at: new Date(Date.now() - 20 * 3600_000).toISOString(), activity_status: 'pending', owner_name: 'ケンタ', owner_color: 2 },
 ];
 
 export function lengthOf(coords: Coord[]) {
@@ -66,7 +69,7 @@ export async function loadMyRoutes(): Promise<MyRoute[]> {
 }
 
 export async function loadMembers(lg: string): Promise<Member[]> {
-  if (!supabase) return sampleMembers;
+  if (!supabase) return sampleMembers();
   const { data, error } = await supabase.rpc('get_ranking', { scope: 'league', lg, period: 'month', metric: 'distance', at_date: null });
   if (error) throw error;
   type R = { user_id: string; nickname: string; avatar_color: number; avatar_url: string | null; value: number };

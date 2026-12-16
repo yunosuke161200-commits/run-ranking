@@ -6,17 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconChevronRight } from '@/components/icons';
 import { ScreenHeader } from '@/components/screen-header';
 import { Colors, FontSize, Radius, Space } from '@/constants/theme';
-import { type Metric, type Period, periodCaption, periodRange } from '@/lib/period';
+import { daysLeft, type Metric, type Period, periodCaption } from '@/lib/period';
 
 import { MyRankCard, PeriodMetricBar, Podium, RankList, ScopeSwitch } from './parts';
 import type { RankingRow, Scope } from './types';
 import { useMyLeagues, useRanking } from './use-ranking';
 
-const METRICS: Metric[] = ['distance', 'elevation', 'count'];
-const daysLeftIn = (p: Period) => {
-  const { end, today } = periodRange(p);
-  return Math.round((end.getTime() - today.getTime()) / 86400_000) + 1; // 今日も数える
-};
 
 /** S-10 ランキング */
 export function RankingScreen() {
@@ -31,7 +26,7 @@ export function RankingScreen() {
   );
 
   const { rows, error, refreshing, refresh } = useRanking({ scope, leagueId: league?.id ?? null, period, metric });
-  const scopeName = scope === 'league' ? league?.name ?? 'リーグ' : 'フォロー中';
+  const scopeName = scope === 'league' ? league?.name ?? 'チーム' : 'フォロー中';
   const openUser = (r: RankingRow) => router.push(r.isMe ? '/me' : { pathname: '/user/[id]', params: { id: r.userId } });
   const noLeague = scope === 'league' && leagues !== null && leagues.length === 0;
 
@@ -65,15 +60,15 @@ export function RankingScreen() {
           period={period}
           metric={metric}
           onPeriod={setPeriod}
-          onMetric={() => setMetric(METRICS[(METRICS.indexOf(metric) + 1) % METRICS.length])}
+          onMetric={setMetric}
         />
 
         {noLeague ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>まだチームに入っていません</Text>
-            <Text style={styles.emptyBody}>チームを作るか、招待リンクから参加すると、仲間との順位がここに出ます。</Text>
-            <Pressable onPress={() => router.push('/team')} accessibilityRole="button" style={styles.primaryBtn}>
-              <Text style={styles.primaryBtnText}>チームを探す・作る</Text>
+            <Text style={styles.emptyBody}>チームに入ると、仲間との順位がここに出ます。走り始めたばかりの人を歓迎しているチームもあります。</Text>
+            <Pressable onPress={() => router.push('/teams')} accessibilityRole="button" style={styles.primaryBtn}>
+              <Text style={styles.primaryBtnText}>チームを探す</Text>
             </Pressable>
           </View>
         ) : error ? (
@@ -85,7 +80,7 @@ export function RankingScreen() {
           <ActivityIndicator color={Colors.brand} style={{ marginTop: Space.xxl }} />
         ) : (
           <>
-            <MyRankCard scopeName={scopeName} rows={rows} metric={metric} daysLeft={daysLeftIn(period)} />
+            <MyRankCard scopeName={scopeName} rows={rows} metric={metric} daysLeft={daysLeft(period)} prevLabel={{ day: '昨日', week: '先週', month: '先月', year: '去年' }[period]} />
             <Podium rows={rows} metric={metric} onPress={openUser} />
             <RankList rows={rows} metric={metric} onPress={openUser} />
           </>

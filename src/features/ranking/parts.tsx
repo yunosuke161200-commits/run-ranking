@@ -3,7 +3,8 @@ import Animated, { LinearTransition } from 'react-native-reanimated';
 
 import { Hero } from '@/components/hero';
 import { Avatar } from '@/components/avatar';
-import { IconArrowDown, IconArrowUp, IconCrown, IconUpDown } from '@/components/icons';
+import { IconArrowDown, IconArrowUp, IconCrown } from '@/components/icons';
+import { Term } from '@/components/term';
 import { Colors, FontSize, MinTouch, Radius, tabular } from '@/constants/theme';
 import { formatValue, type Metric, MetricLabels, MetricUnits, type Period, PeriodLabels } from '@/lib/period';
 
@@ -20,10 +21,10 @@ const cardShadow = {
   elevation: 1,
 } as const;
 
-/** リーグ／フォロー中の切替 */
+/** チーム／フォロー中の切替 */
 export function ScopeSwitch({ value, onChange }: { value: Scope; onChange: (s: Scope) => void }) {
   const items: { key: Scope; label: string }[] = [
-    { key: 'league', label: 'リーグ' },
+    { key: 'league', label: 'チーム' },
     { key: 'following', label: 'フォロー中' },
   ];
   return (
@@ -45,13 +46,14 @@ export function ScopeSwitch({ value, onChange }: { value: Scope; onChange: (s: S
   );
 }
 
-/** 今日・今週・今月・今年と、指標の切替 */
+/** 今日・今週・今月・今年と、指標の切替（指標は3つ並べて、押せることが一目でわかるように） */
 export function PeriodMetricBar({
   period, metric, onPeriod, onMetric,
-}: { period: Period; metric: Metric; onPeriod: (p: Period) => void; onMetric: () => void }) {
+}: { period: Period; metric: Metric; onPeriod: (p: Period) => void; onMetric: (m: Metric) => void }) {
   const periods: Period[] = ['day', 'week', 'month', 'year'];
+  const metrics: Metric[] = ['distance', 'elevation', 'count'];
   return (
-    <View style={styles.pmRow}>
+    <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', gap: 4 }} accessibilityRole="tablist">
         {periods.map((p) => {
           const on = p === period;
@@ -68,15 +70,17 @@ export function PeriodMetricBar({
           );
         })}
       </View>
-      <Pressable
-        onPress={onMetric}
-        hitSlop={6}
-        accessibilityRole="button"
-        accessibilityLabel={`指標：${MetricLabels[metric]}。押すと切り替わります`}
-        style={styles.metricBtn}>
-        <Text style={styles.metricText}>{MetricLabels[metric]}</Text>
-        <IconUpDown color={Colors.textMuted} />
-      </Pressable>
+      <View style={styles.metricRow} accessibilityRole="tablist">
+        {metrics.map((m) => {
+          const on = m === metric;
+          return (
+            <Pressable key={m} onPress={() => onMetric(m)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.metricBtn, on && { backgroundColor: Colors.line }]}>
+              <Text style={[styles.metricText, { color: on ? Colors.text : Colors.textMuted }]}>{MetricLabels[m]}</Text>
+              {m === 'elevation' ? <Term k="elevation" color={on ? Colors.text : Colors.textMuted} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -85,7 +89,11 @@ export function PeriodMetricBar({
 export function rivalOf(rows: RankingRow[]): RankingRow | null {
   const ranked = rows.filter((r) => r.rank !== null);
   const i = ranked.findIndex((r) => r.isMe);
-  if (i < 0) return ranked[ranked.length - 1] ?? null;
+  if (i < 0) {
+    // 順位のない人（新人・まだ走っていない）は、自分より少しだけ上の人をライバルにする
+    const mine = rows.find((r) => r.isMe)?.value ?? 0;
+    return [...ranked].reverse().find((r) => r.value > mine) ?? null;
+  }
   return ranked[i - 1] ?? ranked[i + 1] ?? null;
 }
 
@@ -99,8 +107,8 @@ function RivalTag() {
 
 /** 自分の順位カード（ティールの塊） */
 export function MyRankCard({
-  scopeName, rows, metric, daysLeft,
-}: { scopeName: string; rows: RankingRow[]; metric: Metric; daysLeft?: number }) {
+  scopeName, rows, metric, daysLeft, prevLabel = '前の期間',
+}: { scopeName: string; rows: RankingRow[]; metric: Metric; daysLeft?: number; prevLabel?: string }) {
   const unit = MetricUnits[metric];
   const ranked = rows.filter((r) => r.rank !== null);
   const meIdx = ranked.findIndex((r) => r.isMe);
@@ -109,7 +117,18 @@ export function MyRankCard({
 
   let up: string;
   let down: string;
-  if (meIdx < 0) {
+  const rookie = !!me?.rookie;
+  if (rookie) {
+    const r = rivalOf(rows);
+    up = r ? `すぐ上の${r.name}まで あと${fmt(r.value - (me?.value ?? 0))}` : 'いちばん上です。すごい！';
+    const prev = me?.prevValue ?? 0;
+    const cur = me?.value ?? 0;
+    down = prev > 0
+      ? cur >= prev
+        ? `${prevLabel}の自分より ${fmt(cur - prev)} 多く走っています`
+        : `${prevLabel}の自分（${fmt(prev)}）まで あと${fmt(prev - cur)}`
+      : '走り始めて4週間は順位を付けず、自分の伸びを見せます';
+  } else if (meIdx < 0) {
     up = ranked.length ? `${ranked[ranked.length - 1].name}まで あと${fmt(ranked[ranked.length - 1].value)}` : '走ると順位に入ります';
     down = 'まだこの期間の記録がありません';
   } else {
@@ -120,7 +139,7 @@ export function MyRankCard({
   }
 
   // 残りの日数で割った「1日あたり」で、追いつくまでの道のりを見せる
-  const above = meIdx > 0 ? ranked[meIdx - 1] : meIdx < 0 ? ranked[ranked.length - 1] : null;
+  const above = rookie ? rivalOf(rows) : meIdx > 0 ? ranked[meIdx - 1] : meIdx < 0 ? ranked[ranked.length - 1] : null;
   const gapV = above ? above.value - (me?.value ?? 0) : 0;
   const chase =
     above && daysLeft && daysLeft > 0 && metric !== 'count'
@@ -135,13 +154,20 @@ export function MyRankCard({
       <View style={styles.myTop}>
         <View style={{ gap: 2, flexShrink: 1 }}>
           <Text style={styles.myCaption} numberOfLines={1}>
-            {scopeName}でのあなたの順位
+            {rookie ? `${scopeName}でのあなた` : `${scopeName}でのあなたの順位`}
           </Text>
-          <View style={styles.baseline}>
-            <Text style={[styles.myRank, tabular]}>{meIdx >= 0 ? ranked[meIdx].rank : '—'}</Text>
-            <Text style={styles.myRankUnit}>位</Text>
-            <Text style={[styles.myTotal, tabular]}>／{rows.length}人</Text>
-          </View>
+          {rookie ? (
+            <View style={styles.baseline}>
+              <Text style={[styles.myRookie]}>新人</Text>
+              <Text style={styles.myTotal}>{rows.length}人のチーム</Text>
+            </View>
+          ) : (
+            <View style={styles.baseline}>
+              <Text style={[styles.myRank, tabular]}>{meIdx >= 0 ? ranked[meIdx].rank : '—'}</Text>
+              <Text style={styles.myRankUnit}>位</Text>
+              <Text style={[styles.myTotal, tabular]}>／{rows.length}人</Text>
+            </View>
+          )}
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           <Text style={[styles.myValue, tabular]}>{formatValue(metric, me?.value ?? 0)}</Text>
@@ -213,12 +239,15 @@ export function Podium({ rows, metric, onPress }: { rows: RankingRow[]; metric: 
 export function RankList({ rows, metric, onPress }: { rows: RankingRow[]; metric: Metric; onPress: (r: RankingRow) => void }) {
   const rival = rivalOf(rows);
   const podiumIds = new Set(rows.filter((r) => r.rank !== null && r.rank <= 3).slice(0, 3).map((r) => r.userId));
-  const rest = rows.filter((r) => !podiumIds.has(r.userId));
+  const others = rows.filter((r) => !podiumIds.has(r.userId));
+  // 順位のある人 → 新人 → まだ走っていない人 の順
+  const rest = [...others.filter((r) => r.rank !== null), ...others.filter((r) => r.rank === null && r.rookie && r.value > 0), ...others.filter((r) => r.rank === null && !(r.rookie && r.value > 0))];
   if (rest.length === 0) return null;
   return (
     <View style={[styles.list, cardShadow]}>
       {rest.map((r, i) => {
-        const none = r.rank === null;
+        const rookie = r.rank === null && !!r.rookie && r.value > 0;
+        const none = r.rank === null && !rookie;
         const delta = r.delta ?? 0;
         return (
           <Animated.View key={r.userId} layout={LinearTransition.duration(300)}>
@@ -228,6 +257,8 @@ export function RankList({ rows, metric, onPress }: { rows: RankingRow[]; metric
               accessibilityLabel={
                 none
                   ? `${r.name} まだ走っていません`
+                  : rookie
+                  ? `新人 ${r.name}${r.isMe ? '（あなた）' : ''} ${formatValue(metric, r.value)}${MetricUnits[metric]}`
                   : `${r.rank}位 ${r.name}${r.isMe ? '（あなた）' : ''} ${formatValue(metric, r.value)}${MetricUnits[metric]}`
               }
               style={({ pressed }) => [
@@ -236,7 +267,13 @@ export function RankList({ rows, metric, onPress }: { rows: RankingRow[]; metric
                 r.isMe && { backgroundColor: 'rgba(255,255,255,0.06)' },
                 pressed && { opacity: 0.7 },
               ]}>
-              <Text style={[styles.rowRank, tabular, { color: none ? Colors.textFaint : Colors.textSub }]}>{none ? '' : r.rank}</Text>
+              {rookie ? (
+                <View style={styles.rookieTag}>
+                  <Text style={styles.rookieText}>新人</Text>
+                </View>
+              ) : (
+                <Text style={[styles.rowRank, tabular, { color: none ? Colors.textFaint : Colors.textSub }]}>{none ? '' : r.rank}</Text>
+              )}
               <Avatar name={r.name} size={40} colorIndex={r.avatarColor} url={r.avatarUrl} ring={r.isMe ? Colors.brand : r.frameColor} />
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text style={[styles.rowName, { color: r.isMe ? Colors.brand : r.nameColor ?? Colors.text }]} numberOfLines={1}>
@@ -247,7 +284,7 @@ export function RankList({ rows, metric, onPress }: { rows: RankingRow[]; metric
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   {rival?.userId === r.userId ? <RivalTag /> : null}
                   <Text style={styles.rowTitle} numberOfLines={1}>
-                    {none ? 'まだ走っていません' : r.title ?? ' '}
+                    {none ? 'まだ走っていません' : rookie ? 'はじめて4週間以内・順位はまだ付きません' : r.title ?? ' '}
                   </Text>
                 </View>
               </View>
@@ -274,15 +311,12 @@ const styles = StyleSheet.create({
   scopeBtn: { flex: 1, height: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   scopeText: { fontSize: 14, fontWeight: '600' },
 
-  pmRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: Colors.line, justifyContent: 'center' },
   chipOn: { backgroundColor: Colors.text, borderColor: Colors.text },
   chipText: { fontSize: 14, fontWeight: '600' },
-  metricBtn: {
-    height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: Colors.line,
-    backgroundColor: Colors.card, flexDirection: 'row', alignItems: 'center', gap: 6,
-  },
-  metricText: { fontSize: FontSize.small, fontWeight: '600', color: Colors.text },
+  metricRow: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: 10, backgroundColor: Colors.card },
+  metricBtn: { flex: 1, height: 36, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  metricText: { fontSize: 14, fontWeight: '600' },
 
   myCard: { borderRadius: 22, paddingVertical: 18, paddingHorizontal: 20, gap: 12 },
   myTop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
@@ -297,6 +331,9 @@ const styles = StyleSheet.create({
   gapText: { fontSize: 14, fontWeight: '600', color: Colors.onHero, flexShrink: 1 },
 
   chase: { fontSize: FontSize.tiny, fontWeight: '600', color: Colors.onHero, opacity: 0.85, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10, overflow: 'hidden' },
+  myRookie: { fontSize: 40, fontWeight: '800', color: Colors.onHero, lineHeight: 52 },
+  rookieTag: { width: 34, marginHorizontal: -6, height: 20, borderRadius: 5, backgroundColor: Colors.brand, alignItems: 'center', justifyContent: 'center' },
+  rookieText: { fontSize: 11, fontWeight: '800', color: Colors.onBrand },
   rivalTag: { backgroundColor: Colors.brandTint, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
   rivalText: { fontSize: 10, fontWeight: '800', color: Colors.brand },
   podium: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },

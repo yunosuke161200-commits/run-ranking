@@ -31,13 +31,6 @@ const sampleCourses: Course[] = [
   { id: 's4', name: '兵庫島ぐるり 1.2km', distance_m: 1200, runners: 3, league_name: '多摩川ランナーズ', route: loop(139.631, 35.609, 0.0022, 0.0016, 28, 0.15) },
 ];
 
-/** 今注目のチーム（いまは見た目だけ。中身は見本） */
-export const FEATURED_TEAMS: FeaturedTeam[] = [
-  { id: 't1', name: '駒沢ナイトラン', tag: '急上昇', members: 32, trend: '今週 +48%' },
-  { id: 't2', name: '自由が丘RC', tag: '新しい', members: 12, trend: '先週できたばかり' },
-  { id: 't3', name: '砧ファミリー走友会', tag: '急上昇', members: 21, trend: '今週 +30%' },
-  { id: 't4', name: '等々力モーニング', tag: '人気', members: 45, trend: '毎朝6時に集合' },
-];
 
 export async function loadSuggestedRunners(): Promise<SuggestedRunner[]> {
   if (!supabase) return sampleRunners.map((r) => ({ ...r }));
