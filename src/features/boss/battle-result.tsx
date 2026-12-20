@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
-import { Colors, Fonts, FontSize, tabular } from '@/constants/theme';
+import { Face } from '@/components/gui';
+import { Colors, Fonts, FontSize, Line, tabular } from '@/constants/theme';
 
 import type { Challenge } from './data';
 import { bossById } from './master';
@@ -70,13 +71,21 @@ export function BattleResult({ c }: { c: Challenge }) {
 
   return (
     <View style={{ gap: 14 }}>
-      <View style={[styles.arena, { backgroundColor: b?.color ?? Colors.card }]}>
-        <View style={[styles.big, { backgroundColor: b?.color ?? Colors.card }, !won && c.status === 'failed' && { opacity: 0.9 }]}>
-          <Text style={styles.bigText}>{b ? b.name.split('の')[0] : '？'}</Text>
-        </View>
-        <View style={[styles.ribbon, won ? { backgroundColor: Colors.gold } : { backgroundColor: '#FFFFFF' }]}>
-          <Text style={styles.ribbonText}>{label}</Text>
-        </View>
+      {/* 結果の頭（動作モックと同じ）：撃破なら★の丸、そうでなければボスの顔 */}
+      <View style={{ alignItems: 'center', gap: 6 }}>
+        {won ? (
+          <View style={styles.star}>
+            <Text style={{ fontSize: 34, color: Colors.text }}>★</Text>
+          </View>
+        ) : (
+          <Face color={b?.color ?? Colors.textFaint} label={b ? b.name.split('の').pop()! : '？'} size={76} />
+        )}
+        <Text style={styles.label} accessibilityRole="header">
+          {label}
+        </Text>
+        <Text style={{ fontSize: 13, color: Colors.text }}>
+          {c.boss_name ?? b?.name}に <Text style={[tabular, { fontSize: 17 }]}>{total}</Text> ダメージ
+        </Text>
       </View>
 
       {hp > 0 ? (
@@ -111,7 +120,7 @@ export function BattleResult({ c }: { c: Challenge }) {
           <Text style={styles.sub}>{c.reward.medal ? 'ソロ討伐メダル！ ★を2回引いて良い方' : '手に入ったアイテム'}</Text>
           <Text style={styles.itemName}>{c.item_name}</Text>
           <Text style={styles.stars} accessibilityLabel={`星${stars}`}>
-            <Text style={{ color: Colors.gold }}>{'★'.repeat(shown)}</Text>
+            <Text style={{ color: Colors.text }}>{'★'.repeat(shown)}</Text>
             <Text style={{ color: Colors.line }}>{'★'.repeat(Math.max(0, 5 - shown))}</Text>
           </Text>
           {shown >= stars && stars >= 4 ? <Text style={styles.hit}>当たり！</Text> : null}
@@ -148,28 +157,22 @@ export function BattleResult({ c }: { c: Challenge }) {
 }
 
 const styles = StyleSheet.create({
-  arena: { height: 210, borderRadius: 20, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  big: {
-    width: 130, height: 130, borderRadius: 65, borderWidth: 4, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8,
-  },
-  bigText: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', textAlign: 'center' },
-  ribbon: { position: 'absolute', left: 14, top: 12, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  ribbonText: { fontSize: 12, fontWeight: '800', color: '#000000' },
+  star: { width: 76, height: 76, borderRadius: 38, backgroundColor: '#fff', borderWidth: Line, borderColor: Colors.line, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 30, fontWeight: '700', color: Colors.text },
   between: { flexDirection: 'row', justifyContent: 'space-between' },
   sub: { fontSize: FontSize.small, color: Colors.textSub, lineHeight: 19 },
-  hp: { height: 14, backgroundColor: Colors.track, borderRadius: 9, overflow: 'hidden' },
-  hpFill: { height: '100%', backgroundColor: Colors.down, borderRadius: 9 },
-  ln: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#262626' },
-  lnK: { fontSize: 14, color: Colors.textSub },
-  lnV: { fontSize: 15, color: Colors.text, fontFamily: Fonts.num },
-  item: { backgroundColor: Colors.card, borderRadius: 16, padding: 16, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: Colors.gold },
+  hp: { height: 6, backgroundColor: Colors.track, borderRadius: 3, overflow: 'hidden' },
+  hpFill: { height: '100%', backgroundColor: Colors.text, borderRadius: 3 },
+  ln: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 30, borderBottomWidth: 1, borderBottomColor: Colors.rule },
+  lnK: { fontSize: 12, color: Colors.text },
+  lnV: { fontSize: 12, color: Colors.text, fontFamily: Fonts.num },
+  item: { backgroundColor: Colors.card, borderRadius: 16, padding: 16, alignItems: 'center', gap: 6, borderWidth: Line, borderColor: Colors.line },
   itemName: { fontSize: FontSize.h3, fontWeight: '800', color: Colors.text },
-  stars: { fontSize: 28, letterSpacing: 2 },
-  hit: { fontSize: 15, fontWeight: '800', color: Colors.gold },
-  lose: { backgroundColor: '#2A1A19', borderRadius: 16, padding: 14, gap: 4 },
+  stars: { fontSize: 26, letterSpacing: 2 },
+  hit: { fontSize: 15, fontWeight: '800', color: Colors.text },
+  lose: { backgroundColor: '#fff', borderWidth: Line, borderColor: Colors.line, borderRadius: 16, padding: 14, gap: 4 },
   loseT: { fontSize: 16, color: Colors.text, fontWeight: '800' },
-  go: { minHeight: 52, borderRadius: 14, backgroundColor: Colors.brand, alignItems: 'center', justifyContent: 'center' },
-  goSub: { backgroundColor: '#2F2F2F' },
-  goText: { fontSize: 16, fontWeight: '800', color: Colors.onBrand },
+  go: { minHeight: 52, borderRadius: 999, backgroundColor: Colors.brand, alignItems: 'center', justifyContent: 'center' },
+  goSub: { backgroundColor: '#fff', borderWidth: Line, borderColor: Colors.line },
+  goText: { fontSize: 15, fontWeight: '700', color: Colors.onBrand },
 });

@@ -14,12 +14,10 @@ import { supabase } from '@/lib/supabase';
 import { useAsync } from '@/lib/use-async';
 
 import { BossMap, type BossMapHandle, type MapPin } from './boss-map';
-import { BossSheetBody } from './boss-sheet';
 import { loadBossHub } from './data';
 import { inMap } from './map-art';
 import { BOSSES, type BossMaster, distanceM } from './master';
 import { type BossWindow, bossWindow, fmtClock } from './schedule';
-import { Sheet } from './sheet';
 
 /** 見本の現在地（二子玉川あたり） */
 const DEMO_ME = { lat: 35.6115, lng: 139.6266 };
@@ -72,6 +70,7 @@ export function BossHomeScreen() {
   useFocusEffect(
     useCallback(() => {
       reload();
+      setSel(null);
     }, [reload]),
   );
 
@@ -114,6 +113,7 @@ export function BossHomeScreen() {
     const b = BOSSES.find((x) => x.id === id);
     if (b) map.current?.centerOn({ lat: b.center.lat - 0.012, lng: b.center.lng }, 0.5);
     setSel(id);
+    router.push({ pathname: '/boss/w/[id]', params: { id } });
   }, []);
 
   // 現在地ボタン：1回目＝現在地へ、2回目＝向いている方向が上、3回目＝北が上に戻す
@@ -145,8 +145,6 @@ export function BossHomeScreen() {
   };
 
   const home = useMemo(() => (me && inMap(me) ? { lat: me.lat + 0.03, lng: me.lng + 0.028, zoom: 0.42 } : TOKYO), [me]);
-  const selB = BOSSES.find((b) => b.id === sel);
-  const selW = selB ? bossWindow(selB.id, now, !!selB.intro) : null;
   const go = (href: Href) => router.push(href);
   const active = h?.active;
   const activeB = active ? BOSSES.find((b) => b.id === active.boss_id) : null;
@@ -259,9 +257,6 @@ export function BossHomeScreen() {
 
       </View>
 
-      <Sheet open={!!selB} onClose={() => setSel(null)} label="ボスの詳細">
-        {selB && selW ? <BossSheetBody bossId={selB.id} win={selW} me={me} busyElsewhere={!!h?.active} onClose={() => setSel(null)} /> : null}
-      </Sheet>
 
       {coach ? <Coach top={top} bottom={bottom} onClose={closeCoach} /> : null}
     </View>

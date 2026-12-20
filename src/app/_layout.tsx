@@ -13,7 +13,7 @@ import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 
 /** ウィンドウで開く画面（src/components/gui.tsx の WINDOW_ROUTES と同じ並び） */
-const WINDOWS = ['feed', 'team', 'ranking', 'missions', 'inbox', 'run', 'soon', 'notifications', 'boss/zukan'] as const;
+const WINDOWS = ['feed', 'team', 'ranking', 'missions', 'inbox', 'run', 'soon', 'notifications', 'boss/zukan', 'boss/w/[id]', 'boss/challenge/[id]'] as const;
 const WINDOW_OPTIONS = {
   presentation: 'transparentModal',
   animation: 'fade',
@@ -74,7 +74,6 @@ function RootStack() {
         <Stack.Screen name="admin" options={{ headerShown: true, title: '管理者メニュー', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
         <Stack.Screen name="boss/index" options={{ headerShown: true, title: 'あなたの強さ', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
         <Stack.Screen name="boss/[id]" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
-        <Stack.Screen name="boss/challenge/[id]" options={{ headerShown: true, title: 'ボス戦', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />
