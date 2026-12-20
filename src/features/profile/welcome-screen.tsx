@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -13,6 +13,7 @@ import { IconChevronRight } from '@/components/icons';
 import { useAsync } from '@/lib/use-async';
 
 import { loadProfile, updateMyProfile } from './data';
+import { finishWelcome } from './onboarding';
 
 /** S-01 はじめの設定（ニックネームとアイコンの色）。設定からも開ける */
 export function WelcomeScreen() {
@@ -22,6 +23,8 @@ export function WelcomeScreen() {
   const [color, setColor] = useState(0);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  // はじめの設定は、どの閉じ方でも「終わった」ことにする（ヘルスケアの許可や取り込みはこのあと）
+  useEffect(() => (isFirst ? () => finishWelcome() : undefined), [isFirst]);
   useEffect(() => {
     loadProfile(null)
       .then((p) => {
@@ -37,7 +40,7 @@ export function WelcomeScreen() {
     if (!ok) return;
     setBusy(true);
     try {
-      await updateMyProfile({ nickname: trimmed, avatar_color: color, onboarded: !isFirst });
+      await updateMyProfile({ nickname: trimmed, avatar_color: color, onboarded: true });
       if (isFirst) setStep(2);
       else router.back();
     } catch {
@@ -47,11 +50,26 @@ export function WelcomeScreen() {
     }
   };
 
-  if (isFirst && step === 2) return <AboutYou onDone={() => setStep(3)} />;
-  if (isFirst && step === 3) return <Suggest />;
+  // はじめの設定の途中は、戻るボタンやスワイプで抜けられないようにする（各段の「あとで」で先へ進める）
+  const lock = isFirst ? <Stack.Screen options={{ headerBackVisible: false, gestureEnabled: false }} /> : null;
+  if (isFirst && step === 2)
+    return (
+      <>
+        {lock}
+        <AboutYou onDone={() => setStep(3)} />
+      </>
+    );
+  if (isFirst && step === 3)
+    return (
+      <>
+        {lock}
+        <Suggest />
+      </>
+    );
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: Colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {lock}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {isFirst ? (
           <View style={{ gap: 6 }}>
@@ -71,6 +89,10 @@ export function WelcomeScreen() {
             placeholderTextColor={Colors.textFaint}
             maxLength={20}
             autoFocus={isFirst}
+            returnKeyType="done"
+            enterKeyHint="done"
+            submitBehavior="blurAndSubmit"
+            onSubmitEditing={save}
             style={styles.input}
             accessibilityLabel="ニックネーム"
           />
@@ -127,7 +149,6 @@ function AboutYou({ onDone }: { onDone: () => void }) {
     setBusy(true);
     try {
       await saveProfileExtra({ experience: exp, pace_s: pace ?? null, home_area: area.trim() || null });
-      await updateMyProfile({ onboarded: true });
     } catch {
       // 答えなくても使えるので、保存できなくても先へ進む
     } finally {
@@ -163,7 +184,7 @@ function AboutYou({ onDone }: { onDone: () => void }) {
           <Text style={[styles.label, { marginTop: 6 }]}>いつものペースは？</Text>
           <Choice items={PACES} value={pace} onChange={setPace} />
           <Text style={[styles.label, { marginTop: 6 }]}>よく走る場所</Text>
-          <TextInput value={area} onChangeText={setArea} placeholder="例：二子玉川、駒沢公園" placeholderTextColor={Colors.textFaint} maxLength={30} style={styles.input} accessibilityLabel="よく走る場所" />
+          <TextInput value={area} onChangeText={setArea} placeholder="例：二子玉川、駒沢公園" placeholderTextColor={Colors.textFaint} maxLength={30} returnKeyType="done" enterKeyHint="done" style={styles.input} accessibilityLabel="よく走る場所" />
           <Text style={styles.hint}>ほかの人には見えません</Text>
         </Card>
         <PrimaryButton label={busy ? '保存中…' : '次へ'} onPress={next} disabled={busy} style={{ height: 50 }} />
@@ -203,7 +224,7 @@ function Suggest() {
         </Pressable>
       ))}
       <PrimaryButton label="ほかのチームも探す" onPress={() => router.push('/teams')} style={{ height: 50 }} />
-      <Pressable onPress={() => router.replace('/')} accessibilityRole="button" style={{ alignItems: 'center', padding: 8 }}>
+      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" style={{ alignItems: 'center', padding: 8 }}>
         <Text style={styles.skip}>あとで探す（ひとりで始める）</Text>
       </Pressable>
     </ScrollView>
