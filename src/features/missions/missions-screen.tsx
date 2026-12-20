@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { Btn, GIcon, Hp, Num, plate } from '@/components/gui';
+import { Btn, Hp, Num, plate } from '@/components/gui';
 import { fmtNum } from '@/components/ui';
 import { Colors, Line } from '@/constants/theme';
 import { daysLeft, periodRange } from '@/lib/period';
 import { useAsync } from '@/lib/use-async';
 
+import { checkLoginBonus } from '@/features/rewards/data';
+import { BonusWeek } from '@/features/rewards/parts';
+
 import { claimMission, loadMissions, type Mission, missionTitle, missionUnit, needXp } from './data';
 
-const DAYS = ['月', '火', '水', '木', '金', '土', '日'];
 type Cad = Mission['cadence'];
 const SECTION: Record<Cad, string> = { daily: '今日のミッション', weekly: '今週のミッション', monthly: '今月のミッション' };
 
@@ -57,6 +59,7 @@ export function MissionsScreen() {
     }
   };
   const todayIdx = (periodRange('day').today.getUTCDay() + 6) % 7;
+  const bonus = useAsync(checkLoginBonus, []);
 
   return (
     <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.text} />}>
@@ -66,23 +69,14 @@ export function MissionsScreen() {
       ) : (
         <>
           <View style={[plate, s.bonus]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 10 }}>
               <Text style={{ fontSize: 15, fontWeight: '700', color: Colors.text, flex: 1 }}>今週のログインボーナス</Text>
-              <View style={s.soonTag}>
-                <Text style={{ fontSize: 10, fontWeight: '700', color: Colors.text }}>準備中</Text>
-              </View>
+              <Text style={{ fontSize: 11, color: Colors.textSub }}>
+                <Num style={{ fontSize: 12, color: Colors.textSub }}>{bonus.data?.count ?? 0}</Num> / 7日 ・ 月曜リセット
+              </Text>
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
-              {DAYS.map((d, i) => (
-                <View key={d} style={{ alignItems: 'center', gap: 4 }}>
-                  <Text style={{ fontSize: 11, color: i === todayIdx ? Colors.text : Colors.textSub, fontWeight: i === todayIdx ? '700' : '400' }}>{d}</Text>
-                  <View style={[s.stamp, i === todayIdx && { borderColor: Colors.text, borderWidth: 2 }]}>
-                    {i === 6 ? <GIcon.box size={16} color={Colors.textSub} /> : <Text style={{ fontSize: 11, color: Colors.textSub }}>{i % 3 === 2 ? 10 : 5}</Text>}
-                  </View>
-                </View>
-              ))}
-            </View>
-            <Text style={[s.note, { marginTop: 8 }]}>休んでも日数は貯まります。7日目は宝箱。（いま作っているところです）</Text>
+            <BonusWeek days={bonus.data?.days ?? []} today={bonus.data?.weekday ?? todayIdx + 1} size={34} />
+            <Text style={[s.note, { marginTop: 8 }]}>休んでも日数は貯まります。報酬はボックスへ。</Text>
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 16 }}>
@@ -154,8 +148,6 @@ const s = StyleSheet.create({
   content: { padding: 18, paddingBottom: 28 },
   note: { fontSize: 12, color: Colors.textSub, lineHeight: 18 },
   bonus: { borderRadius: 16, padding: 14 },
-  soonTag: { borderWidth: 1, borderColor: Colors.text, borderRadius: 4, paddingHorizontal: 5 },
-  stamp: { width: 34, height: 34, borderRadius: 17, borderWidth: Line, borderColor: Colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   check: { borderWidth: Line, borderColor: Colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, borderBottomWidth: 1, borderBottomColor: Colors.rule, paddingVertical: 8 },
 });

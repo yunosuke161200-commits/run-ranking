@@ -10,6 +10,7 @@ import { CircleBtn, Coin, Face, GIcon, g, Hp, LocIcon, Num, plate } from '@/comp
 import { Colors } from '@/constants/theme';
 import { useUnreadCount } from '@/features/notifications/data';
 import { loadProfile } from '@/features/profile/data';
+import { checkLoginBonus, type LoginBonus, useInboxCount } from '@/features/rewards/data';
 import { supabase } from '@/lib/supabase';
 import { useAsync } from '@/lib/use-async';
 
@@ -56,7 +57,7 @@ export function BossHomeScreen() {
   const insets = useSafeAreaInsets();
   const { data, reload } = useAsync(loadBossHub, []);
   const prof = useAsync(() => loadProfile(null), []);
-  const unread = useUnreadCount();
+  const unread = useUnreadCount() + useInboxCount();
   const now = useNow();
   const map = useRef<BossMapHandle>(null);
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(supabase ? null : DEMO_ME);
@@ -86,13 +87,28 @@ export function BossHomeScreen() {
   }, []);
 
   // ボタンの説明は最初の1回だけ（設定の「もう一度見る」で消されたら、戻ったときにまた出す）
+  const [coachChecked, setCoachChecked] = useState(false);
   useFocusEffect(
     useCallback(() => {
       AsyncStorage.getItem(COACH_KEY)
         .then((v) => !v && setCoach(true))
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => setCoachChecked(true));
     }, []),
   );
+  // ログインボーナス：その日はじめて開いたときに1回だけ出す（ボタンの説明が出ているときは、閉じてから）
+  const [bonus, setBonus] = useState<LoginBonus | null>(null);
+  useEffect(() => {
+    checkLoginBonus()
+      .then((b) => b.is_new && setBonus(b))
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (!bonus || !coachChecked || coach || !focused) return;
+    setBonus(null);
+    router.push({ pathname: '/bonus', params: { wd: String(bonus.weekday), count: String(bonus.count), days: bonus.days.join(',') } });
+  }, [bonus, coachChecked, coach, focused]);
+
   const closeCoach = () => {
     setCoach(false);
     AsyncStorage.setItem(COACH_KEY, '1').catch(() => {});
@@ -203,7 +219,7 @@ export function BossHomeScreen() {
 
       {/* 右：受信箱・ミッション・みんなのラン */}
       <View style={[styles.side, { top: top + 68 }]} pointerEvents="box-none">
-        <CircleBtn label="受信箱" onPress={() => go('/inbox')} badge={unread || null} accessibilityLabel={unread ? `受信箱（未読${unread}件）` : '受信箱'}>
+        <CircleBtn label="受信箱" onPress={() => go('/inbox')} badge={unread || null} accessibilityLabel={unread ? `受信箱（${unread}件）` : '受信箱'}>
           <GIcon.box />
         </CircleBtn>
         <CircleBtn label="ミッション" onPress={() => go('/missions')}>

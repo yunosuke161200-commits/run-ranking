@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
-import { Btn, CircleBtn, FolderTabs, GIcon, Num, Soon, Win } from '@/components/gui';
+import { Btn, CircleBtn, FolderTabs, GIcon, Num, plate, Win } from '@/components/gui';
 import { Colors, Line } from '@/constants/theme';
 import { daysLeft, type Period } from '@/lib/period';
 
+import { type National, nextTier, useNational } from './national';
 import type { RankingRow } from './types';
 import { useRanking } from './use-ranking';
 
@@ -15,10 +16,13 @@ const soon = (title: string, what: string) => router.push({ pathname: '/soon', p
 
 /** ランキング（地図の上のウィンドウ）。全国／フレンドのタブ、週間｜月間 */
 export function RankingScreen() {
-  // 全国の個人ランキングはまだ裏の仕組みがないので、はじめはフレンドを開く
-  const [tab, setTab] = useState<Tab>('fr');
+  const [tab, setTab] = useState<Tab>('nat');
   const [period, setPeriod] = useState<Period>('week');
-  const { rows, error, refreshing, refresh } = useRanking({ scope: 'following', leagueId: null, period, metric: 'distance' });
+  const fr = useRanking({ scope: 'following', leagueId: null, period, metric: 'distance' });
+  const nat = useNational(period === 'month' ? 'month' : 'week', tab === 'nat');
+  const { rows, error } = fr;
+  const refreshing = tab === 'nat' ? nat.refreshing : fr.refreshing;
+  const refresh = tab === 'nat' ? nat.refresh : fr.refresh;
 
   return (
     <Win title="ランキング" scroll={false}>
@@ -34,9 +38,13 @@ export function RankingScreen() {
           onChange={setTab}
         />
         {tab === 'nat' ? (
-          <Soon what="全国の個人ランキング">
-            <Btn sm label="フレンドの順位を見る" onPress={() => setTab('fr')} style={{ marginTop: 6, alignSelf: 'center' }} />
-          </Soon>
+          nat.error ? (
+            <Text style={s.note}>順位を読み込めませんでした。下に引っぱって読み込み直してください。</Text>
+          ) : !nat.data ? (
+            <ActivityIndicator color={Colors.text} style={{ marginTop: 32 }} />
+          ) : (
+            <NationalView n={nat.data} period={period} setPeriod={setPeriod} />
+          )
         ) : error ? (
           <Text style={s.note}>順位を読み込めませんでした。下に引っぱって読み込み直してください。</Text>
         ) : rows === null ? (
@@ -81,6 +89,79 @@ function Friends({ rows, period, setPeriod }: { rows: RankingRow[]; period: Peri
       {rows.length <= 1 ? <Text style={[s.note, { marginTop: 12 }]}>フォローした人がここに並びます。ほかの人のプロフィールからフォローできます。</Text> : null}
       <Text style={[s.note, { textAlign: 'center', marginTop: 12 }]}>{period === 'week' ? '毎週月曜' : '毎月1日'}にリセット</Text>
       <Btn label="過去の結果を見る" onPress={() => router.push('/results')} style={{ marginTop: 12 }} />
+    </>
+  );
+}
+
+const km1 = (m: number) => (Math.floor(m / 100) / 10).toFixed(1);
+
+/** 全国の個人ランキング。自分の順位と上位◯%、次の段まであと何km、上位50人（と自分） */
+function NationalView({ n, period, setPeriod }: { n: National; period: Period; setPeriod: (p: Period) => void }) {
+  const when = period === 'week' ? '今週' : '今月';
+  const prevWhen = period === 'week' ? '先週' : '先月';
+  const nt = nextTier(n);
+  const me = n.me;
+  const top = n.rows.filter((r) => !r.isMe || (r.rank ?? 0) <= 50);
+  const meRow = n.rows.find((r) => r.isMe);
+  const lastTop = top.length ? top[top.length - 1].rank ?? 0 : 0;
+  const open = (r: RankingRow) => (r.isMe ? router.push('/me') : r.userId ? router.push({ pathname: '/user/[id]', params: { id: r.userId } }) : undefined);
+  // 新人は自分の順位の代わりに「新人」と前の期間からの伸びを出す（下の方の順位を見せない）
+  const growth = me.value - me.prevValue;
+  return (
+    <>
+      <View style={s.head}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 11, color: Colors.textSub }}>全国 ・ {when}の距離</Text>
+          {me.rookie && me.rank ? (
+            <Text>
+              <Text style={{ fontSize: 26, fontWeight: '700', color: Colors.text }}>新人</Text>
+              <Text style={{ fontSize: 13, color: Colors.text }}>  {prevWhen}より {growth >= 0 ? '+' : ''}{km1(growth)}km</Text>
+            </Text>
+          ) : me.rank ? (
+            <Text>
+              <Num style={{ fontSize: 32 }}>{me.rank.toLocaleString('ja-JP')}</Num>
+              <Text style={{ fontSize: 13, color: Colors.text }}>位 / {n.runners.toLocaleString('ja-JP')}人</Text>
+            </Text>
+          ) : (
+            <Text style={{ fontSize: 15, fontWeight: '700', color: Colors.text, marginTop: 4 }}>{when}はまだ走っていません</Text>
+          )}
+        </View>
+        {me.topPct && !me.rookie ? (
+          <View style={s.pct}>
+            <Text style={{ fontSize: 10, color: Colors.textSub }}>上位</Text>
+            <Text>
+              <Num style={{ fontSize: 18 }}>{me.topPct}</Num>
+              <Text style={{ fontSize: 11, color: Colors.text }}>%</Text>
+            </Text>
+          </View>
+        ) : null}
+      </View>
+      <View style={s.sub}>
+        <Text style={{ fontSize: 12, color: Colors.textSub, flex: 1 }} numberOfLines={1}>
+          {nt ? (
+            <>
+              あと <Num style={{ fontSize: 12 }}>{km1(nt.gapM)}</Num>km で上位{nt.pct}%
+            </>
+          ) : me.rank ? (
+            '上位1%に入っています'
+          ) : (
+            `走った人 ${n.runners.toLocaleString('ja-JP')}人`
+          )}
+          {` ・ 残り${daysLeft(period)}日`}
+        </Text>
+        <TextToggle value={period} onChange={setPeriod} items={[['week', '週間'], ['month', '月間']]} />
+      </View>
+      {top.map((r, i) => (
+        <RankRow key={`${r.userId}-${i}`} r={r} pos={r.rank ?? i + 1} onPress={() => open(r)} />
+      ))}
+      {meRow && (meRow.rank ?? 0) > lastTop ? (
+        <>
+          <Text style={{ textAlign: 'center', color: Colors.textSub, paddingVertical: 4 }}>⋮</Text>
+          <RankRow r={{ ...meRow, rookie: me.rookie }} pos={meRow.rank ?? 0} onPress={() => open(meRow)} />
+        </>
+      ) : null}
+      {n.runners === 0 ? <Text style={[s.note, { marginTop: 12 }]}>{when}はまだ誰も走っていません。最初の1人になりましょう。</Text> : null}
+      <Text style={[s.note, { textAlign: 'center', marginTop: 12 }]}>{when}1回以上走った人で順位を付けます ・ {period === 'week' ? '毎週月曜' : '毎月1日'}にリセット</Text>
     </>
   );
 }
@@ -149,5 +230,6 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderBottomWidth: 1, borderBottomColor: Colors.rule },
   rowMe: { backgroundColor: Colors.text, borderRadius: 10, marginHorizontal: -8, paddingHorizontal: 8, borderBottomColor: 'transparent', marginVertical: 2 },
   medal: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: Line, borderColor: Colors.text },
+  pct: { ...plate, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, alignItems: 'center' },
   rookie: { minWidth: 26, borderWidth: 1, borderColor: Colors.line, borderRadius: 4, paddingHorizontal: 2, alignItems: 'center' },
 });
