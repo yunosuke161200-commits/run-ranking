@@ -300,5 +300,5 @@ const styles = StyleSheet.create({
   eventSub: { marginTop: 2, fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.8)' },
   eventTitle: { position: 'absolute', left: 14, right: 90, bottom: 13, fontSize: 17, fontWeight: '700', color: '#FFFFFF' },
   go: { position: 'absolute', right: 12, bottom: 10, height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#FFFFFF', justifyContent: 'center' },
-  goText: { fontSize: 13, fontWeight: '600', color: '#000000' },
+  goText: { fontSize: 13, fontWeight: '600', color: Colors.onBrand },
 });

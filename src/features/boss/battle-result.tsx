@@ -171,5 +171,5 @@ const styles = StyleSheet.create({
   loseT: { fontSize: 16, color: Colors.text, fontWeight: '800' },
   go: { minHeight: 52, borderRadius: 14, backgroundColor: Colors.brand, alignItems: 'center', justifyContent: 'center' },
   goSub: { backgroundColor: '#2F2F2F' },
-  goText: { fontSize: 16, fontWeight: '800', color: '#000000' },
+  goText: { fontSize: 16, fontWeight: '800', color: Colors.onBrand },
 });

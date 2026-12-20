@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   itemD: { fontSize: 12, color: Colors.textMuted, lineHeight: 17 },
   go: { minHeight: 54, borderRadius: 14, backgroundColor: Colors.brand, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   goOff: { backgroundColor: '#2F2F2F' },
-  goText: { fontSize: 16, fontWeight: '800', color: '#000000' },
+  goText: { fontSize: 16, fontWeight: '800', color: Colors.onBrand },
   note: { fontSize: 12, color: Colors.textMuted, textAlign: 'center', lineHeight: 18 },
   warn: { fontSize: FontSize.small, color: Colors.down, fontWeight: '700', textAlign: 'center' },
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 40 },

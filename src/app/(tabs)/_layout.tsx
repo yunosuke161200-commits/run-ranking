@@ -1,8 +1,6 @@
-import { Tabs } from 'expo-router/js-tabs';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useEffect } from 'react';
 
-import { TabBar } from '@/components/tab-bar';
 import { startAutoSync } from '@/features/import/sync';
 import { shouldShowRecap } from '@/features/recap/data';
 import { useAuth } from '@/lib/auth';
@@ -28,12 +26,6 @@ export default function TabsLayout() {
       clearTimeout(t);
     };
   }, [session]);
-  return (
-    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
-      <Tabs.Screen name="index" options={{ title: 'ボス' }} />
-      <Tabs.Screen name="feed" options={{ title: 'フィード' }} />
-      <Tabs.Screen name="team" options={{ title: 'チーム' }} />
-      <Tabs.Screen name="me" options={{ title: 'マイページ' }} />
-    </Tabs>
-  );
+  // 下のタブバーはなし。ホームは全画面の地図で、ほかの画面は地図の上のウィンドウで開く
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

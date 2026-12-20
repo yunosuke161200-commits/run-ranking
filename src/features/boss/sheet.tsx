@@ -24,11 +24,11 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
-  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
+  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.12)' },
   sheet: {
-    maxHeight: '88%', backgroundColor: '#181818', borderTopLeftRadius: 22, borderTopRightRadius: 22,
-    borderTopWidth: 1, borderColor: '#3A3A3A', width: '100%', maxWidth: 520, alignSelf: 'center',
+    maxHeight: '88%', backgroundColor: 'rgba(255,255,255,0.96)', borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    borderTopWidth: 1.5, borderColor: '#C9C9C9', width: '100%', maxWidth: 520, alignSelf: 'center',
   },
-  grab: { width: 40, height: 5, borderRadius: 9, backgroundColor: '#3A3A3A', alignSelf: 'center', marginTop: 8, marginBottom: 4 },
+  grab: { width: 40, height: 5, borderRadius: 9, backgroundColor: '#D0D0D0', alignSelf: 'center', marginTop: 8, marginBottom: 4 },
   content: { paddingHorizontal: 16, paddingTop: 8 },
 });

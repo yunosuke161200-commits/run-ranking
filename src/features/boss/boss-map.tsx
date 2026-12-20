@@ -1,8 +1,10 @@
 import { Camera, type CameraRef, Images, Map, Marker, type StyleSpecification } from '@maplibre/maplibre-react-native';
 import { forwardRef, useImperativeHandle, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import mapStyle from './map-style.json';
+import { Colors } from '@/constants/theme';
+
+import mapStyle from './map-style-plain.json';
 import { type BossMapHandle, type BossMapProps, Pin } from './map-pin';
 
 export type { BossMapHandle, MapPin } from './map-pin';
@@ -11,12 +13,12 @@ export type { BossMapHandle, MapPin } from './map-pin';
 export const MAP_NOTE: string | null = null;
 
 /**
- * 明るいゲーム風の地図。OpenFreeMap（無料・登録不要。地図データは OpenStreetMap）の
- * liberty を塗り直したもの。作り方は scripts/map-style/README.md。
+ * 色塗りなしの標準の地図（ui-gui.md）。OpenFreeMap（無料・登録不要。地図データは OpenStreetMap）の
+ * liberty から、3Dの建物を抜いたもの。動作モックの地図と同じ。
  */
 const STYLE = mapStyle as unknown as StyleSpecification;
 
-/** 地図に置く木と家の絵（公園・森の柄と、お店の場所に置く家） */
+/** 前のゲーム風の地図で使っていた絵（今の地図では使わないが、残しておいても害はない） */
 const MAP_IMAGES = {
   tree: require('@/assets/map/tree.png'),
   'house-red': require('@/assets/map/house-red.png'),
@@ -27,8 +29,8 @@ const MAP_IMAGES = {
   'pat-houses': require('@/assets/map/pat-houses.png'),
 };
 
-/** 画面の下にカードが重なるので、地図の中心を少し上にずらす */
-const PADDING = { top: 0, right: 0, bottom: 200, left: 0 };
+/** 下に「走る」などのボタンがあるので、地図の中心を少し上にずらす */
+const PADDING = { top: 0, right: 0, bottom: 120, left: 0 };
 
 /** 「地図の絵の拡大率」（0.42 がふだん）を、地図のズームレベルに読み替える */
 const toZoom = (z: number) => Math.min(17, Math.max(8, 12 + Math.log2(z / 0.42)));
@@ -37,7 +39,7 @@ const toZoom = (z: number) => Math.min(17, Math.max(8, 12 + Math.log2(z / 0.42))
  * ボスの地図（MapLibre）。ボスのピンと自分の位置を地図の上に置く。
  * Web版の試作は boss-map.web.tsx（仮の絵）を使う。
  */
-export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap({ pins, me, selected, onPinPress, home }, ref) {
+export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap({ pins, me, selected, onPinPress, home, onUserMove }, ref) {
   const camera = useRef<CameraRef>(null);
   const zoom = useRef(toZoom(home.zoom));
 
@@ -49,6 +51,11 @@ export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap(
     zoomBy: (f) => {
       camera.current?.zoomTo(Math.min(17, Math.max(8, zoom.current + Math.log2(f))), { duration: 200 });
     },
+    orient: (p, bearing, pitch) => {
+      const opt = { bearing, ...(pitch == null ? {} : { pitch }), padding: PADDING, duration: 500 };
+      if (p) camera.current?.easeTo({ ...opt, center: [p.lng, p.lat] });
+      else camera.current?.easeTo(opt as Parameters<CameraRef['easeTo']>[0]);
+    },
   }), []);
 
   return (
@@ -57,9 +64,12 @@ export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap(
       mapStyle={STYLE}
       logo={false}
       compass={false}
-      touchRotate={false}
-      touchPitch={false}
-      attributionPosition={{ top: 140, left: 8 }}
+      touchRotate
+      touchPitch
+      attributionPosition={{ bottom: 4, left: 8 }}
+      onRegionWillChange={(e) => {
+        if (e.nativeEvent.userInteraction) onUserMove?.();
+      }}
       onRegionDidChange={(e) => {
         zoom.current = e.nativeEvent.zoom;
       }}
@@ -68,11 +78,7 @@ export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap(
       <Camera ref={camera} initialViewState={{ center: [home.lng, home.lat], zoom: toZoom(home.zoom), padding: PADDING }} />
       {me ? (
         <Marker id="me" lngLat={[me.lng, me.lat]} anchor="center">
-          <View style={styles.me} accessibilityLabel="あなたの場所">
-            <View style={styles.meHalo} />
-            <View style={styles.meDot} />
-            <Text style={styles.meLabel}>あなた</Text>
-          </View>
+          <View style={styles.meDot} accessibilityLabel="あなたの場所" />
         </Marker>
       ) : null}
       {pins.map((p) => (
@@ -85,8 +91,5 @@ export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap(
 });
 
 const styles = StyleSheet.create({
-  me: { width: 60, height: 60, alignItems: 'center' },
-  meHalo: { position: 'absolute', width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(77,163,255,0.22)', top: 7 },
-  meDot: { position: 'absolute', top: 21, width: 18, height: 18, borderRadius: 9, backgroundColor: '#4DA3FF', borderWidth: 3, borderColor: '#FFFFFF' },
-  meLabel: { position: 'absolute', top: 44, fontSize: 11, color: '#FFFFFF', fontWeight: '800', textShadowColor: '#6B3E1E', textShadowRadius: 3, textShadowOffset: { width: 0, height: 0 } },
+  meDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: Colors.me, borderWidth: 3, borderColor: '#FFFFFF' },
 });
