@@ -22,7 +22,7 @@ import { type BossWindow, bossWindow, fmtClock } from './schedule';
 /** 見本の現在地（二子玉川あたり） */
 const DEMO_ME = { lat: 35.6115, lng: 139.6266 };
 const TOKYO = { lat: 35.675, lng: 139.71, zoom: 0.3 };
-const COACH_KEY = 'home-coach-seen';
+export const COACH_KEY = 'home-coach-seen';
 type LocMode = 'free' | 'center' | 'heading';
 
 const short = (b: BossMaster) => b.name.split('の').pop()!.slice(0, 4);
@@ -85,12 +85,14 @@ export function BossHomeScreen() {
     })().catch(() => {});
   }, []);
 
-  // ボタンの説明は最初の1回だけ
-  useEffect(() => {
-    AsyncStorage.getItem(COACH_KEY)
-      .then((v) => !v && setCoach(true))
-      .catch(() => {});
-  }, []);
+  // ボタンの説明は最初の1回だけ（設定の「もう一度見る」で消されたら、戻ったときにまた出す）
+  useFocusEffect(
+    useCallback(() => {
+      AsyncStorage.getItem(COACH_KEY)
+        .then((v) => !v && setCoach(true))
+        .catch(() => {});
+    }, []),
+  );
   const closeCoach = () => {
     setCoach(false);
     AsyncStorage.setItem(COACH_KEY, '1').catch(() => {});
