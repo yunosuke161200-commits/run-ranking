@@ -1,1 +1,1 @@
-export { ProfileScreen as default } from '@/features/profile/profile-screen';
+export { StatusScreen as default } from '@/features/profile/status-screen';

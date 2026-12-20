@@ -1,226 +1,167 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
-import { ScreenHeader } from '@/components/screen-header';
-import { EmptyCard } from '@/components/ui';
-import { Colors, Space } from '@/constants/theme';
+import { Avatar } from '@/components/avatar';
+import { Btn, Cap, FolderTabs, Num, plate } from '@/components/gui';
+import { fmtDuration, fmtKm, fmtPace, fmtWhen } from '@/components/ui';
+import { Colors, Line } from '@/constants/theme';
 import { type FeedItem, loadFeed, setLike } from '@/features/activity/data';
-import { fmtEventDate, loadEvents, setGoing } from '@/features/team/events';
-import { loadMyLeagues, loadOverview } from '@/features/team/data';
-import { searchTeams } from '@/features/teams/data';
+import { RouteSketch } from '@/features/activity/route-map';
+import { runTitle } from '@/features/profile/profile-screen';
+import { loadMyLeagues } from '@/features/team/data';
 import { useAsync } from '@/lib/use-async';
 
-import { CourseTile, EventCard, KingTile, PersonCard, RunCard, Shelf, TeamTile } from './cards';
-import { followRunner, loadCourses, loadSuggestedRunners } from './data';
 import { loadJoins, sendWelcome } from './joins';
 
 type Filter = 'all' | 'team' | 'following';
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'all', label: 'すべて' },
-  { key: 'team', label: 'チーム' },
-  { key: 'following', label: 'フォロー中' },
-];
 
-/** S-20 フィード：項目ごとに横スクロールで並べる */
+/** みんなのラン（地図の上のウィンドウ）。すべて／チーム／フレンドで、記録を縦に並べる */
 export function FeedScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const feed = useAsync(loadFeed, []);
-  const team = useAsync(async () => {
-    const lg = (await loadMyLeagues())[0];
-    if (!lg) return null;
-    const [ov, events] = await Promise.all([loadOverview(lg.id).catch(() => null), loadEvents(lg.id).catch(() => [])]);
-    return { league: lg, segments: ov?.segments ?? [], events };
-  }, []);
-  const runners = useAsync(loadSuggestedRunners, []);
-  const courses = useAsync(loadCourses, []);
+  const league = useAsync(async () => (await loadMyLeagues())[0] ?? null, []);
   const joins = useAsync(loadJoins, []);
-  const teams = useAsync(() => searchTeams('', 'all'), []);
+  const { width } = useWindowDimensions();
+  const mapW = Math.min(width, 520) - 24 - 36 - 3;
 
-  const refreshing = feed.refreshing;
   const refresh = () => {
     feed.refresh();
-    team.reload();
-    runners.reload();
-    courses.reload();
+    league.reload();
     joins.reload();
-    teams.reload();
   };
-
   const like = async (f: FeedItem) => {
-    if (!feed.data) return;
     const on = !f.liked;
     const patch = (liked: boolean, likes: number) => feed.setData((d) => d && d.map((x) => (x.id === f.id ? { ...x, liked, likes } : x)));
     patch(on, f.likes + (on ? 1 : -1));
     await setLike(f.id, on).catch(() => patch(f.liked, f.likes));
   };
-  const open = (f: FeedItem) => router.push({ pathname: '/activity/[id]', params: { id: f.id } });
-  const runCard = (f: FeedItem) => <RunCard key={f.id} f={f} onPress={() => open(f)} onLike={() => like(f)} />;
 
-  const show = (...when: Filter[]) => filter === 'all' || when.includes(filter);
-  const lg = team.data?.league;
-  const teamRuns = (feed.data ?? []).filter((f) => lg && f.team_id === lg.id);
-  const otherRuns = (feed.data ?? []).filter((f) => !lg || f.team_id !== lg.id);
+  const lg = league.data;
+  const all = feed.data ?? [];
+  const items = all.filter((f) => (filter === 'all' ? true : filter === 'team' ? !!lg && f.team_id === lg.id : !lg || f.team_id !== lg.id));
   // はじめてのランは先頭に出して、応援が集まるようにする
-  const firstFirst = (l: FeedItem[]) => [...l.filter((f) => f.first_run), ...l.filter((f) => !f.first_run)];
-  const latest = firstFirst(filter === 'following' ? otherRuns : feed.data ?? []);
-  const routeOf = (id: string) => courses.data?.find((c) => c.id === id)?.route ?? null;
+  const sorted = [...items.filter((f) => f.first_run), ...items.filter((f) => !f.first_run)];
+  const newcomers = filter !== 'following' ? (joins.data ?? []).filter((j) => !j.welcomed) : [];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.text} />}>
-        <View style={styles.head}>
-          <ScreenHeader title="フィード" />
-          <View style={styles.chips} accessibilityRole="tablist">
-            {FILTERS.map((c) => {
-              const on = filter === c.key;
-              return (
-                <Pressable
-                  key={c.key}
-                  onPress={() => setFilter(c.key)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  style={[styles.chip, on && { backgroundColor: Colors.brand }]}>
-                  <Text style={[styles.chipText, on && { color: Colors.onBrand }]}>{c.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+    <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={feed.refreshing} onRefresh={refresh} tintColor={Colors.text} />}>
+      <FolderTabs<Filter>
+        items={[
+          { key: 'all', label: 'すべて' },
+          { key: 'team', label: 'チーム' },
+          { key: 'following', label: 'フレンド' },
+        ]}
+        value={filter}
+        onChange={setFilter}
+      />
 
-        {feed.error ? (
-          <View style={{ paddingHorizontal: Space.l }}>
-            <EmptyCard title="読み込めませんでした" body="下に引っぱって読み込み直してください。" />
-          </View>
-        ) : !feed.data ? (
-          <ActivityIndicator color={Colors.text} style={{ marginTop: Space.xxl }} />
-        ) : null}
-
-        {show('team') && joins.data && joins.data.length > 0 ? (
-          <Shelf title="新しく入った仲間">
-            {joins.data.map((j) => (
-              <PersonCard
-                key={j.id}
-                name={j.name}
-                colorIndex={j.avatar_color}
-                url={j.avatar_url}
-                reason={`${j.league}に参加・${j.welcomes}人が歓迎`}
-                button={j.welcomed ? '送りました' : 'ようこそ'}
-                buttonOn={j.welcomed}
-                onPress={() => router.push({ pathname: '/user/[id]', params: { id: j.id } })}
-                onButton={async () => {
-                  if (j.welcomed) return;
+      {newcomers.length ? (
+        <View style={{ marginBottom: 6 }}>
+          <Cap>新しく入った仲間</Cap>
+          {newcomers.map((j) => (
+            <View key={j.id} style={s.joinRow}>
+              <Avatar name={j.name} size={32} colorIndex={j.avatar_color} url={j.avatar_url} ringWidth={1.5} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: Colors.text }}>{j.name}</Text>
+                <Text style={{ fontSize: 11, color: Colors.textSub }}>
+                  {j.league}に参加 ・ {j.welcomes}人が歓迎
+                </Text>
+              </View>
+              <Btn
+                sm
+                label="ようこそ"
+                onPress={async () => {
                   joins.setData((d) => d && d.map((x) => (x.id === j.id ? { ...x, welcomed: true, welcomes: x.welcomes + 1 } : x)));
                   await sendWelcome(j).catch(() => joins.reload());
                 }}
+                style={{ minHeight: 36 }}
               />
-            ))}
-          </Shelf>
-        ) : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
 
-        {show('following') && latest.length > 0 ? <Shelf title="仲間の最新ラン">{latest.map(runCard)}</Shelf> : null}
-
-        {show('team') && lg && teamRuns.length > 0 ? (
-          <Shelf title={lg.name} action="チームへ" onAction={() => router.push('/team')}>
-            {teamRuns.map(runCard)}
-          </Shelf>
-        ) : null}
-
-        {show('following') && runners.data && runners.data.length > 0 ? (
-          <Shelf title="おすすめのランナー">
-            {runners.data.map((r) => (
-              <PersonCard
-                key={r.id}
-                name={r.nickname}
-                colorIndex={r.avatar_color}
-                url={r.avatar_url}
-                reason={r.reason}
-                button={r.following ? 'フォロー中' : 'フォロー'}
-                buttonOn={r.following}
-                onPress={() => router.push({ pathname: '/user/[id]', params: { id: r.id } })}
-                onButton={async () => {
-                  const on = !r.following;
-                  runners.setData((d) => d && d.map((x) => (x.id === r.id ? { ...x, following: on } : x)));
-                  await followRunner(r.id, on).catch(() => runners.setData((d) => d && d.map((x) => (x.id === r.id ? { ...x, following: !on } : x))));
-                }}
-              />
-            ))}
-          </Shelf>
-        ) : null}
-
-        {filter === 'all' ? (
-          teams.data && teams.data.length > 0 ? (
-            <Shelf title="チームを探す" action="すべて見る" onAction={() => router.push('/teams')}>
-              {teams.data.slice(0, 8).map((t) => (
-                <TeamTile
-                  key={t.id}
-                  t={{ id: t.id, name: t.name, members: t.member_count, tag: t.beginner_welcome ? '初心者歓迎' : t.join_mode === 'open' ? 'すぐ参加できる' : `全体${t.rank ?? '-'}位`, trend: `1人 ${t.week_avg_km.toFixed(1)}km/週` }}
-                  onPress={() => router.push({ pathname: '/teams/[id]', params: { id: t.id } })}
-                />
-              ))}
-            </Shelf>
-          ) : null
-        ) : null}
-
-        {show('team') && courses.data && courses.data.length > 0 ? (
-          <Shelf title="おすすめのコース">
-            {courses.data.map((c) => (
-              <CourseTile key={c.id} c={c} onPress={() => router.push({ pathname: '/segment/[id]', params: { id: c.id } })} />
-            ))}
-          </Shelf>
-        ) : null}
-
-        {show('team') && team.data && team.data.segments.length > 0 ? (
-          <Shelf title="区間王" action="チームへ" onAction={() => router.push('/team')}>
-            {team.data.segments.map((s) => (
-              <KingTile key={s.id} id={s.id} name={s.name} king={s.king?.name ?? null} time={s.king?.time ?? null} route={routeOf(s.id)} onPress={() => router.push({ pathname: '/segment/[id]', params: { id: s.id } })} />
-            ))}
-          </Shelf>
-        ) : null}
-
-        {show('team') && team.data && team.data.events.length > 0 ? (
-          <Shelf title="練習会" action="告知する" onAction={() => router.push('/team')}>
-            {team.data.events.map((e) => {
-              const d = fmtEventDate(e.starts_at);
-              return (
-                <EventCard
-                  key={e.id}
-                  id={e.id}
-                  md={d.md}
-                  sub={`${d.dow} ${d.hm}・${e.going_count}人が参加${e.beginner_ok ? "・初心者OK" : ""}`}
-                  title={e.title}
-                  going={e.going}
-                  onToggle={async () => {
-                    const on = !e.going;
-                    const patch = (going: boolean, n: number) =>
-                      team.setData((t) => t && { ...t, events: t.events.map((x) => (x.id === e.id ? { ...x, going, going_count: n } : x)) });
-                    patch(on, e.going_count + (on ? 1 : -1));
-                    await setGoing(e, on).catch(() => patch(e.going, e.going_count));
-                  }}
-                />
-              );
-            })}
-          </Shelf>
-        ) : null}
-
-        {feed.data && feed.data.length === 0 && filter !== 'team' ? (
-          <View style={{ paddingHorizontal: Space.l }}>
-            <EmptyCard title="まだ記録がありません" body="仲間をフォローするか、チームに入ると、みんなのランがここに並びます。" />
-          </View>
-        ) : null}
-      </ScrollView>
-    </SafeAreaView>
+      {feed.error ? (
+        <Text style={s.note}>読み込めませんでした。下に引っぱって読み込み直してください。</Text>
+      ) : !feed.data ? (
+        <ActivityIndicator color={Colors.text} style={{ marginTop: 32 }} />
+      ) : sorted.length === 0 ? (
+        <Text style={[s.note, { marginTop: 16, textAlign: 'center' }]}>{filter === 'team' ? 'チームの記録はまだありません。' : 'まだ記録がありません。'}</Text>
+      ) : (
+        sorted.map((f) => <Article key={f.id} f={f} mapW={mapW} onLike={() => like(f)} />)
+      )}
+    </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.background },
-  content: { paddingTop: 20, paddingBottom: Space.xxl, gap: 28 },
-  head: { paddingHorizontal: Space.l, gap: 14 },
-  chips: { flexDirection: 'row', gap: 8 },
-  chip: { height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#2A2A2A', justifyContent: 'center' },
-  chipText: { fontSize: 13, fontWeight: '600', color: Colors.text },
+function Article({ f, mapW, onLike }: { f: FeedItem; mapW: number; onLike: () => void }) {
+  const open = () => router.push({ pathname: '/activity/[id]', params: { id: f.id } });
+  const b = f.boss;
+  const won = !!b && (b.status === 'defeated' || !!b.raid_defeated);
+  const title = runTitle(f.started_at, f.distance_m, f.elevation_gain_m);
+  return (
+    <View style={s.art}>
+      <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: f.user_id } })} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Avatar name={f.nickname} size={36} colorIndex={f.avatar_color} url={f.avatar_url} ringWidth={1.5} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: Colors.text }}>{f.nickname}</Text>
+          <Text style={{ fontSize: 11, color: Colors.textSub }}>{[f.team, fmtWhen(f.started_at)].filter(Boolean).join(' ・ ')}</Text>
+        </View>
+        {f.first_run ? (
+          <View style={s.tag}>
+            <Text style={{ fontSize: 10, fontWeight: '700', color: Colors.text }}>はじめてのラン</Text>
+          </View>
+        ) : null}
+      </Pressable>
+      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${f.nickname}の${title} ${fmtKm(f.distance_m)}キロ`}>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: Colors.text, marginVertical: 8 }}>{title}</Text>
+        {b ? (
+          <View style={s.boss}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: Colors.text, flexShrink: 1 }} numberOfLines={1}>★ {won ? `${b.name}を撃破！` : `${b.name}に ${Math.round(b.damage ?? 0)} ダメージ`}</Text>
+            {b.stars ? <Text style={{ fontSize: 10, color: Colors.text }}>{'★'.repeat(b.stars) + '☆'.repeat(Math.max(0, 5 - b.stars))}</Text> : null}
+          </View>
+        ) : null}
+        <View style={s.map}>
+          <Svg width={mapW} height={110} style={StyleSheet.absoluteFill}>
+            <Path d={`M0 38H${mapW}M0 74H${mapW}M${mapW * 0.37} 0V110M${mapW * 0.75} 0V110`} stroke="#fff" strokeWidth={5} />
+            <Path d={`M${mapW * 0.26} 0L${mapW * 0.2} 110`} stroke="#F7E3A1" strokeWidth={7} />
+          </Svg>
+          <RouteSketch route={f.route} width={mapW} height={110} pad={16} stroke={Colors.text} strokeWidth={3.5} />
+        </View>
+        <View style={{ flexDirection: 'row', marginTop: 8 }}>
+          <Stat cap="距離" v={fmtKm(f.distance_m)} u="km" />
+          <Stat cap="ペース" v={fmtPace(f.duration_s, f.distance_m)} u="/km" />
+          <Stat cap="時間" v={fmtDuration(f.duration_s)} />
+        </View>
+      </Pressable>
+      <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }}>
+        <Btn sm pri={f.liked} label={`ナイスラン ${f.likes}`} onPress={onLike} style={{ minHeight: 36, paddingHorizontal: 12 }} />
+        <Btn sm label={`コメント ${f.comments}`} onPress={open} style={{ minHeight: 36, paddingHorizontal: 12 }} />
+      </View>
+    </View>
+  );
+}
+
+function Stat({ cap, v, u }: { cap: string; v: string; u?: string }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <Cap>{cap}</Cap>
+      <Text>
+        <Num style={{ fontSize: 18 }}>{v}</Num>
+        {u ? <Text style={{ fontSize: 10, color: Colors.text }}>{u}</Text> : null}
+      </Text>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  content: { padding: 18, paddingBottom: 28 },
+  note: { fontSize: 12, color: Colors.textSub },
+  joinRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderBottomWidth: 1, borderBottomColor: Colors.rule },
+  art: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.rule },
+  tag: { borderWidth: 1, borderColor: Colors.text, borderRadius: 4, paddingHorizontal: 5 },
+  boss: { ...plate, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10, marginBottom: 8 },
+  map: { height: 110, borderRadius: 10, borderWidth: Line, borderColor: Colors.line, backgroundColor: '#EEEEEC', overflow: 'hidden' },
 });
