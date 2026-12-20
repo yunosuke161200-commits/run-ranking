@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
@@ -11,13 +12,13 @@ import { loadBossHub } from '@/features/boss/data';
 import { BOSSES } from '@/features/boss/master';
 
 import { loadFrames, loadProfile, type Frame } from './data';
+import { type Gear, type GearSlot, loadGear, loadTitleWords, titleText, wornItem } from './gear';
 import { runTitle, SelfSettings } from './profile-screen';
 
 /** 装備の5か所（左に3つ、右に2つ） */
 const SLOTS_L = [['head', '頭'], ['tops', 'トップス'], ['hands', '手袋']] as const;
 const SLOTS_R = [['pants', 'パンツ'], ['shoes', '靴']] as const;
 
-const soon = (title: string, what: string) => router.push({ pathname: '/soon', params: { title, what } });
 
 /** 人の形（装備の色はまだないので、ぜんぶ基本の色） */
 function Body({ size = 110 }: { size?: number }) {
@@ -40,13 +41,24 @@ function Body({ size = 110 }: { size?: number }) {
   );
 }
 
-function Slot({ label }: { label: string }) {
+function Slot({ slot, label, gear }: { slot: GearSlot; label: string; gear: Gear | null }) {
+  const w = gear ? wornItem(gear, slot) : null;
+  const it = w?.item;
   return (
-    <Pressable onPress={() => soon('装備', '装備の付けかえ')} accessibilityRole="button" accessibilityLabel={`${label}の装備`} style={{ alignItems: 'center', gap: 2, width: 72 }}>
+    <Pressable
+      onPress={() => router.push({ pathname: '/gear', params: { slot } })}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}の装備、${it ? it.name : 'なし'}`}
+      style={{ alignItems: 'center', gap: 2, width: 72 }}>
       <View style={s.sq}>
-        <Text style={{ fontSize: 10, color: Colors.textSub }}>なし</Text>
+        {it ? <Num style={{ fontSize: 12 }}>★{it.stars}</Num> : <Text style={{ fontSize: 10, color: Colors.textSub }}>なし</Text>}
       </View>
       <Text style={{ fontSize: 11, color: Colors.text }}>{label}</Text>
+      {it ? (
+        <Text style={{ fontSize: 9.5, color: Colors.textSub, textAlign: 'center' }} numberOfLines={2}>
+          {it.name}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -57,6 +69,19 @@ export function StatusScreen() {
   const p = useAsync(() => loadProfile(null), []);
   const hub = useAsync(loadBossHub, []);
   const frames = useAsync(loadFrames, []);
+  const gear = useAsync(loadGear, []);
+  const titleW = useAsync(loadTitleWords, []);
+  // 装備や二つ名のウィンドウから戻ってきたら読み直す
+  const reloadGear = gear.reload;
+  const reloadTitle = titleW.reload;
+  const reloadP = p.reload;
+  useFocusEffect(
+    useCallback(() => {
+      reloadGear();
+      reloadTitle();
+      reloadP();
+    }, [reloadGear, reloadTitle, reloadP]),
+  );
   const d = p.data;
   const defeats = hub.data ? hub.data.list.reduce((a, b) => a + (b.defeats > 0 ? 1 : 0), 0) : null;
 
@@ -81,9 +106,9 @@ export function StatusScreen() {
           p.error ? <Text style={s.note}>読み込めませんでした。下に引っぱって読み込み直してください。</Text> : <ActivityIndicator color={Colors.text} style={{ marginTop: 40 }} />
         ) : (
           <>
-            <Pressable onPress={() => soon('二つ名', '二つ名の付けかえ')} accessibilityRole="button" style={{ alignItems: 'center' }}>
+            <Pressable onPress={() => router.push('/title')} accessibilityRole="button" style={{ alignItems: 'center' }}>
               <View style={s.ttl}>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: Colors.text }}>{d.title ?? '二つ名なし'}</Text>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: Colors.text }}>{(titleW.data && titleText(titleW.data)) || d.title || '二つ名なし'}</Text>
               </View>
               <Text style={{ fontSize: 30, fontWeight: '700', letterSpacing: 2, color: Colors.text, marginTop: 4 }}>{d.name}</Text>
               <Text style={{ fontSize: 11, color: Colors.textSub }}>二つ名をタップで変更</Text>
@@ -92,13 +117,13 @@ export function StatusScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
               <View style={{ gap: 10 }}>
                 {SLOTS_L.map(([k, t]) => (
-                  <Slot key={k} label={t} />
+                  <Slot key={k} slot={k} label={t} gear={gear.data} />
                 ))}
               </View>
               <Body />
               <View style={{ gap: 10 }}>
                 {SLOTS_R.map(([k, t]) => (
-                  <Slot key={k} label={t} />
+                  <Slot key={k} slot={k} label={t} gear={gear.data} />
                 ))}
               </View>
             </View>
