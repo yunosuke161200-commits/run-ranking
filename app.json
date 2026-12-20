@@ -9,10 +9,11 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "com.runranking.app",
+      "bundleIdentifier": "com.yunosuke16.runranking",
       "supportsTablet": false,
       "infoPlist": {
-        "NSHealthShareUsageDescription": "ランの距離・時間・獲得標高・歩数・心拍・ルートを読み、ランキングに反映するために使います。広告には使いません。"
+        "NSHealthShareUsageDescription": "ランの距離・時間・獲得標高・歩数・心拍・ルートを読み、ランキングに反映するために使います。広告には使いません。",
+        "ITSAppUsesNonExemptEncryption": false
       },
       "entitlements": {
         "com.apple.developer.healthkit": true
@@ -27,7 +28,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.runranking.app",
+      "package": "com.yunosuke16.runranking",
       "permissions": [
         "android.permission.health.READ_EXERCISE",
         "android.permission.health.READ_EXERCISE_ROUTES",
@@ -82,6 +83,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "yunosuke16",
+    "extra": {
+      "eas": {
+        "projectId": "a2f0ec7d-866e-4543-9482-812ccb536c8b"
+      }
     }
   }
 }

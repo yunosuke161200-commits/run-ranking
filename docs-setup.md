@@ -38,5 +38,5 @@ npx eas-cli@latest build --profile preview --platform android
 
 ## 手作業が必要な設定（Supabaseの画面）
 1. Authentication > URL Configuration > Redirect URLs に `runranking://auth-callback` を追加
-2. Authentication > Providers > Apple を有効化し、Client IDs に `com.runranking.app` を入れる（iPhoneのOS標準サインインはこれだけで動く。Androidのブラウザ経由サインインを使うときだけ Services ID と鍵も登録）
+2. Authentication > Providers > Apple を有効化し、Client IDs に `com.yunosuke16.runranking` を入れる（iPhoneのOS標準サインインはこれだけで動く。Androidのブラウザ経由サインインを使うときだけ Services ID と鍵も登録）
 3. Authentication > Providers > Google を有効化（Google CloudでOAuthクライアントを作成）
