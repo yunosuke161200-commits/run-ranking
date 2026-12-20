@@ -38,5 +38,17 @@ npx eas-cli@latest build --profile preview --platform android
 
 ## 手作業が必要な設定（Supabaseの画面）
 1. Authentication > URL Configuration > Redirect URLs に `runranking://auth-callback` を追加
-2. Authentication > Providers > Apple を有効化し、Client IDs に `com.runranking.app` を入れる（iPhoneのOS標準サインインはこれだけで動く。Androidのブラウザ経由サインインを使うときだけ Services ID と鍵も登録）
+2. Authentication > Providers > Apple を有効化し、Client IDs に `com.yunosuke16.runranking` を入れる（iPhoneのOS標準サインインはこれだけで動く。Androidのブラウザ経由サインインを使うときだけ Services ID と鍵も登録）
 3. Authentication > Providers > Google を有効化（Google CloudでOAuthクライアントを作成）
+
+## ビルドせずに直す（EAS Update）
+見た目やロジックだけの修正は、ビルドし直さずに届けられます（PowerShell では `npx.cmd`）。
+
+```
+git switch main
+git pull
+npx.cmd eas-cli@latest update --channel preview --message "修正の内容"
+```
+
+iPhoneでアプリを一度閉じて開き直すと、最新版に変わります（2回開き直すと確実）。
+新しいネイティブの部品を足したとき、権限・アプリ名・アイコンを変えたとき、`app.json` の `version` を上げたときは、ビルドし直しが必要です。
