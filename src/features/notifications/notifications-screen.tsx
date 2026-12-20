@@ -5,8 +5,9 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { Avatar } from '@/components/avatar';
 import { showDialog } from '@/components/dialog';
 import { IconArrowDown, IconArrowUp, IconMission, IconRanking, IconTeam } from '@/components/icons';
-import { EmptyCard, cardStyle, fmtWhen } from '@/components/ui';
-import { Colors, FontSize, Space } from '@/constants/theme';
+import { Btn } from '@/components/gui';
+import { EmptyCard, fmtWhen } from '@/components/ui';
+import { Colors, Space } from '@/constants/theme';
 import { useAsync } from '@/lib/use-async';
 
 import { answerFollowRequest, loadNotifications, markAllRead, type Notice } from './data';
@@ -23,7 +24,6 @@ export function NotificationsScreen() {
 
   return (
     <ScrollView
-      style={{ backgroundColor: Colors.background }}
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={q.refreshing} onRefresh={q.refresh} tintColor={Colors.brand} />}>
       {q.error ? <EmptyCard title="通知を読み込めませんでした" body="下に引っぱって読み込み直してください。" /> : null}
@@ -32,11 +32,11 @@ export function NotificationsScreen() {
         <EmptyCard title="通知はまだありません" body="順位が動いたときや、仲間が応援してくれたときにここに届きます。" />
       ) : null}
       {groups.map(([label, items]) => (
-        <View key={label} style={{ gap: 8 }}>
+        <View key={label}>
           <Text style={styles.group}>{label}</Text>
-          <View style={[cardStyle, styles.list]}>
-            {items.map((n, i) => (
-              <Row key={n.id} n={n} first={i === 0} onAnswered={() => q.setData((q.data ?? []).filter((x) => x.id !== n.id))} />
+          <View>
+            {items.map((n) => (
+              <Row key={n.id} n={n} onAnswered={() => q.setData((q.data ?? []).filter((x) => x.id !== n.id))} />
             ))}
           </View>
         </View>
@@ -45,7 +45,7 @@ export function NotificationsScreen() {
   );
 }
 
-function Row({ n, first, onAnswered }: { n: Notice; first: boolean; onAnswered: () => void }) {
+function Row({ n, onAnswered }: { n: Notice; onAnswered: () => void }) {
   const open = () => n.link && router.push(n.link as Href);
   const answer = async (accept: boolean) => {
     if (!n.actor) return;
@@ -62,24 +62,20 @@ function Row({ n, first, onAnswered }: { n: Notice; first: boolean; onAnswered: 
       disabled={!n.link}
       accessibilityRole="button"
       accessibilityLabel={`${n.read ? '' : '未読、'}${n.title}${n.body ? `、${n.body}` : ''}`}
-      style={({ pressed }) => [styles.row, !first && styles.rowLine, !n.read && { backgroundColor: Colors.brandTint }, pressed && { opacity: 0.7 }]}>
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: Colors.pressed }]}>
+      <View style={[styles.dot, n.read && { backgroundColor: 'transparent' }]} accessibilityElementsHidden />
       <Badge n={n} />
-      <View style={{ flex: 1, gap: 3 }}>
+      <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.title}>{n.title}</Text>
         {n.body ? <Text style={styles.body}>{n.body}</Text> : null}
-        <Text style={styles.when}>{fmtWhen(n.created_at)}</Text>
         {n.kind === 'follow_request' && n.actor ? (
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-            <Pressable onPress={() => answer(true)} accessibilityRole="button" style={[styles.btn, { backgroundColor: Colors.brand }]}>
-              <Text style={[styles.btnText, { color: Colors.onBrand }]}>承認する</Text>
-            </Pressable>
-            <Pressable onPress={() => answer(false)} accessibilityRole="button" style={[styles.btn, { backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.line }]}>
-              <Text style={styles.btnText}>削除</Text>
-            </Pressable>
+            <Btn sm pri label="承認する" onPress={() => answer(true)} style={{ minHeight: 34 }} />
+            <Btn sm label="削除" onPress={() => answer(false)} style={{ minHeight: 34 }} />
           </View>
         ) : null}
       </View>
-      {!n.read ? <View style={styles.dot} accessibilityElementsHidden /> : null}
+      <Text style={styles.when}>{fmtWhen(n.created_at)}</Text>
     </Pressable>
   );
 }
@@ -90,7 +86,7 @@ function Badge({ n }: { n: Notice }) {
     const mark = n.kind === 'overtaken' ? Colors.down : n.kind === 'overtook' ? Colors.up : null;
     return (
       <View>
-        <Avatar name={n.actor.name} size={44} colorIndex={n.actor.avatar_color} url={n.actor.avatar_url} />
+        <Avatar name={n.actor.name} size={36} ringWidth={1.5} colorIndex={n.actor.avatar_color} url={n.actor.avatar_url} />
         {mark ? (
           <View style={[styles.mini, { backgroundColor: mark }]}>
             {n.kind === 'overtaken' ? <IconArrowDown size={11} color="#fff" /> : <IconArrowUp size={11} color="#fff" />}
@@ -102,7 +98,7 @@ function Badge({ n }: { n: Notice }) {
   const Icon = n.kind === 'goal_near' || n.kind === 'goal_done' ? IconTeam : n.kind === 'level_up' ? IconMission : IconRanking;
   return (
     <View style={styles.icon}>
-      <Icon size={22} color={Colors.brand} />
+      <Icon size={18} color={Colors.text} />
     </View>
   );
 }
@@ -120,17 +116,13 @@ function group(list: Notice[]): [string, Notice[]][] {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: Space.l, gap: Space.l, paddingBottom: Space.xxl },
-  group: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textMuted },
-  list: { borderRadius: 16, overflow: 'hidden' },
-  row: { flexDirection: 'row', gap: 12, paddingVertical: 14, paddingHorizontal: 14, alignItems: 'flex-start' },
-  rowLine: { borderTopWidth: 1, borderTopColor: Colors.track },
-  title: { fontSize: FontSize.body, fontWeight: '700', color: Colors.text, lineHeight: 21 },
-  body: { fontSize: FontSize.small, color: Colors.textSub, lineHeight: 19 },
-  when: { fontSize: FontSize.tiny, color: Colors.textMuted, fontWeight: '600' },
-  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.brand, marginTop: 6 },
-  icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: Colors.brandTint, alignItems: 'center', justifyContent: 'center' },
-  mini: { position: 'absolute', right: -2, bottom: -2, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.card },
-  btn: { height: 36, paddingHorizontal: 16, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.text },
+  content: { padding: 18, paddingBottom: 28 },
+  group: { fontSize: 12, fontWeight: '700', color: Colors.textSub, marginTop: 10, marginBottom: 2 },
+  row: { flexDirection: 'row', gap: 10, paddingVertical: 12, alignItems: 'flex-start', borderBottomWidth: 1, borderBottomColor: Colors.rule },
+  title: { fontSize: 13, fontWeight: '700', color: Colors.text, lineHeight: 19 },
+  body: { fontSize: 11, color: Colors.textSub, lineHeight: 16 },
+  when: { fontSize: 11, color: Colors.textSub, marginTop: 2 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Colors.text, marginTop: 15 },
+  icon: { width: 36, height: 36, borderRadius: 18, backgroundColor: Colors.card, borderWidth: 1.5, borderColor: Colors.line, alignItems: 'center', justifyContent: 'center' },
+  mini: { position: 'absolute', right: -2, bottom: -2, width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.card },
 });
