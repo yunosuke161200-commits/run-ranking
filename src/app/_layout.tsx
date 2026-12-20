@@ -13,7 +13,7 @@ import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 
 /** ウィンドウで開く画面（src/components/gui.tsx の WINDOW_ROUTES と同じ並び） */
-const WINDOWS = ['feed', 'team', 'ranking', 'missions', 'inbox', 'run', 'soon', 'notifications', 'boss/zukan', 'boss/w/[id]', 'boss/challenge/[id]'] as const;
+const WINDOWS = ['feed', 'team', 'ranking', 'missions', 'inbox', 'run', 'soon', 'bonus', 'notifications', 'boss/zukan', 'boss/w/[id]', 'boss/challenge/[id]'] as const;
 const WINDOW_OPTIONS = {
   presentation: 'transparentModal',
   animation: 'fade',
