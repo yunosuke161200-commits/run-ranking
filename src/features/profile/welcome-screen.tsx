@@ -88,8 +88,9 @@ export function WelcomeScreen() {
             placeholder="例：ゆう"
             placeholderTextColor={Colors.textFaint}
             maxLength={20}
-            autoFocus={isFirst}
+            // キーボードは入力欄をタップしたときだけ出す。右下の「完了」は、文字を入れると押せるようになる
             returnKeyType="done"
+            enablesReturnKeyAutomatically
             enterKeyHint="done"
             submitBehavior="blurAndSubmit"
             onSubmitEditing={save}
@@ -184,7 +185,7 @@ function AboutYou({ onDone }: { onDone: () => void }) {
           <Text style={[styles.label, { marginTop: 6 }]}>いつものペースは？</Text>
           <Choice items={PACES} value={pace} onChange={setPace} />
           <Text style={[styles.label, { marginTop: 6 }]}>よく走る場所</Text>
-          <TextInput value={area} onChangeText={setArea} placeholder="例：二子玉川、駒沢公園" placeholderTextColor={Colors.textFaint} maxLength={30} returnKeyType="done" enterKeyHint="done" style={styles.input} accessibilityLabel="よく走る場所" />
+          <TextInput value={area} onChangeText={setArea} placeholder="例：二子玉川、駒沢公園" placeholderTextColor={Colors.textFaint} maxLength={30} returnKeyType="done" enterKeyHint="done" enablesReturnKeyAutomatically style={styles.input} accessibilityLabel="よく走る場所" />
           <Text style={styles.hint}>ほかの人には見えません</Text>
         </Card>
         <PrimaryButton label={busy ? '保存中…' : '次へ'} onPress={next} disabled={busy} style={{ height: 50 }} />
