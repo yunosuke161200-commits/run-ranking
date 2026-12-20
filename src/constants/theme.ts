@@ -1,34 +1,43 @@
 /**
- * デザインの部品（基本設計書 5章、/mnt/project-files/brand/brand.md）
- * 黒とグレーの背景に白い文字。色はカードと小さな差し色だけ。金銀銅・上下の色は順位の表示だけに使う。
+ * デザインの部品（ui-gui.md「案04 細いふち線」、動作モック）
+ * 白・グレー・黒だけ。影なしの白い面に 1.5pt のグレーの線。「走る」だけ黒の正円。
+ * 色が付くのはメダル（金銀銅）、昇格・降格、警告の赤だけ。
  */
 export const Colors = {
-  // 黒とグレーが基本。色はカードと、ごく小さな差し色（ティール）にだけ使う
-  brand: '#2BC4A9',
-  brandDark: '#1E9C86',
-  brandTint: '#1E2A28',
-  background: '#121212',
-  card: '#1E1E1E',
-  cardBorder: '#1E1E1E',
-  track: '#2A2A2A',
-  line: '#3A3A3A',
-  text: '#FFFFFF',
-  textSub: '#C8C8C8',
-  textMuted: '#A7A7A7',
-  textFaint: '#6A6A6A',
-  onBrand: '#000000',
-  // 目立たせる面（自分の順位、目標の追い込みなど）。くすんだ単色、文字は白
-  hero: '#1F6F62',
+  // 強調（黒）。以前のティールの差し色の代わり。上の文字は白
+  brand: '#1E1E1E',
+  brandDark: '#333333',
+  brandTint: '#EDEDED',
+  background: '#F5F5F5',
+  card: '#FFFFFF',
+  cardBorder: '#C9C9C9',
+  track: '#EDEDED',
+  line: '#C9C9C9',
+  rule: '#E3E3E3',
+  text: '#1E1E1E',
+  textSub: '#767676',
+  textMuted: '#767676',
+  textFaint: '#9A9A9A',
+  onBrand: '#FFFFFF',
+  // 目立たせる面（自分の行など）。黒の地に白の文字
+  hero: '#1E1E1E',
   onHero: '#FFFFFF',
+  // 自分の場所・選択中の印（青）
+  me: '#2F7EF6',
+  // ウィンドウ（少し透けて地図が見える）と、ステータス画面の明るいグレー
+  window: 'rgba(255,255,255,0.86)',
+  scrim: 'rgba(0,0,0,0.12)',
+  statusBg: '#E8E8E8',
+  pressed: '#F0F0F0',
   // 順位を伝える色
   gold: '#F2C14E',
   silver: '#B3B3B3',
   bronze: '#D9925B',
-  goldText: '#F2C14E',
-  silverText: '#C8C8C8',
-  bronzeText: '#E3A273',
-  up: '#4FD18B',
-  down: '#F2665B',
+  goldText: '#9A7414',
+  silverText: '#767676',
+  bronzeText: '#A3602B',
+  up: '#2E9E62',
+  down: '#E04B3F',
 } as const;
 
 /**
@@ -46,7 +55,10 @@ export function cardColorOf(key: string) {
 export const AvatarColors = ['#7FD1FF', '#FFB4D2', '#FFC48A', '#9FE3C1', '#B69CFF', '#A0E7FF', '#E0A070', '#BFE5E0'] as const;
 
 export const Space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 } as const;
-export const Radius = { card: 16, button: 12, pill: 999 } as const;
+export const Radius = { card: 20, button: 999, pill: 999 } as const;
+
+/** ふち線の太さ */
+export const Line = 1.5;
 export const FontSize = { hero: 34, h1: 28, h2: 20, h3: 17, body: 15, small: 13, tiny: 11 } as const;
 
 /** 押せる部分の最小サイズ（Apple 44pt / Android 48dp） */

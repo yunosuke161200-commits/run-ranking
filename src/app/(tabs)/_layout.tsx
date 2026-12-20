@@ -1,8 +1,6 @@
-import { Tabs } from 'expo-router/js-tabs';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { TabBar } from '@/components/tab-bar';
 import { startAutoSync } from '@/features/import/sync';
 import { onWelcomeFinished, openWelcomeIfNeeded } from '@/features/profile/onboarding';
 import { shouldShowRecap } from '@/features/recap/data';
@@ -34,12 +32,6 @@ export default function TabsLayout() {
   // ヘルスケア／ヘルスコネクトの取り込みは、はじめの設定が終わってから。
   // 先に許可の画面を出すと、ニックネーム入力のキーボードが許可の画面に重なってしまう
   useEffect(() => (uid && ready ? startAutoSync() : undefined), [uid, ready]);
-  return (
-    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
-      <Tabs.Screen name="index" options={{ title: 'ボス' }} />
-      <Tabs.Screen name="feed" options={{ title: 'フィード' }} />
-      <Tabs.Screen name="team" options={{ title: 'チーム' }} />
-      <Tabs.Screen name="me" options={{ title: 'マイページ' }} />
-    </Tabs>
-  );
+  // 下のタブバーはなし。ホームは全画面の地図で、ほかの画面は地図の上のウィンドウで開く
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

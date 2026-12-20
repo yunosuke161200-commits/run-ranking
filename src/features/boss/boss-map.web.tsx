@@ -23,7 +23,7 @@ const PIN_H = 96;
  * ボスの地図。ドラッグで動かし、ピンチやボタンで拡大する。ピンと地名は拡大しても同じ大きさに見える。
  * Web版（触れる試作）は仮の絵の上に置く。アプリは boss-map.tsx（MapLibre の本物の地図）。
  */
-export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap({ pins, me, selected, onPinPress, home }, ref) {
+export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap({ pins, me, selected, onPinPress, home, onUserMove }, ref) {
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
   const z = useSharedValue(0.45);
@@ -57,10 +57,18 @@ export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap(
       ty.value = withTiming(cy - (cy - ty.value) * k, { duration: 200 });
       z.value = withTiming(nz, { duration: 200 });
     },
+    // 仮の絵の地図は回せないので、場所だけ合わせる
+    orient: (p) => {
+      if (!p) return;
+      tx.value = withTiming(size.w / 2 - px(p.lng) * z.value, { duration: 350 });
+      ty.value = withTiming(size.h * FOCUS_Y - py(p.lat) * z.value, { duration: 350 });
+    },
   }), [size, tx, ty, z]);
 
   const pan = usePanGesture({
     minDistance: 6,
+    runOnJS: true,
+    onBegin: () => onUserMove?.(),
     onUpdate: (e) => {
       'worklet';
       tx.value += e.changeX;
@@ -101,9 +109,7 @@ export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap(
           ))}
           {me ? (
             <Floating z={z} x={px(me.lng)} y={py(me.lat)} w={60} h={60} anchor="center">
-              <View style={styles.meHalo} />
               <View style={styles.meDot} />
-              <Text style={styles.meLabel}>あなた</Text>
             </Floating>
           ) : null}
           {pins.map((p) => (
@@ -136,10 +142,10 @@ function Floating({ z, x, y, w, h, anchor, lift, children }: {
 }
 
 const styles = StyleSheet.create({
-  box: { ...StyleSheet.absoluteFill, overflow: 'hidden', backgroundColor: '#15191A' },
+  box: { ...StyleSheet.absoluteFill, overflow: 'hidden', backgroundColor: '#F8F4F0' },
   world: { position: 'absolute', left: 0, top: 0, width: MAP_W, height: MAP_H, transformOrigin: 'left top' },
   floating: { position: 'absolute', alignItems: 'center', justifyContent: 'flex-end' },
-  place: { fontSize: 12, color: '#7D8B88', fontWeight: '600' },
+  place: { fontSize: 12, color: '#666666', fontWeight: '600' },
   meHalo: { position: 'absolute', width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(77,163,255,0.22)', top: 7, left: 7 },
-  meDot: { position: 'absolute', top: 21, left: 21, width: 18, height: 18, borderRadius: 9, backgroundColor: '#4DA3FF', borderWidth: 3, borderColor: '#FFFFFF' },
+  meDot: { position: 'absolute', top: 21, left: 21, width: 18, height: 18, borderRadius: 9, backgroundColor: '#2F7EF6', borderWidth: 3, borderColor: '#FFFFFF' },
   meLabel: { position: 'absolute', top: 44, width: 60, textAlign: 'center', fontSize: 11, color: '#9CC9FF', fontWeight: '700' },});
