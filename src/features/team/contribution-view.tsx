@@ -206,7 +206,7 @@ export function NationalView({ leagueId }: { leagueId: string }) {
 
 const styles = StyleSheet.create({
   meta: { fontSize: 12, color: Colors.textMuted, lineHeight: 18 },
-  you: { backgroundColor: Colors.hero, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'flex-end' },
+  you: { backgroundColor: Colors.card, borderWidth: 1.5, borderColor: Colors.line, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'flex-end' },
   youK: { fontSize: 12, color: Colors.text, opacity: 0.85 },
   youBig: { fontSize: 40, color: Colors.text, lineHeight: 44, fontFamily: Fonts.num },
   youDelta: { fontSize: 18, color: Colors.text, fontFamily: Fonts.num },

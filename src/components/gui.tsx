@@ -65,6 +65,16 @@ export const GIcon = {
     </>,
   ),
   bell: ico(<Path d="M6 10a6 6 0 0 1 12 0v5l2 3H4l2-3zM10 21h4" />),
+  chat: ico(<Path d="M4 5h16v11h-9l-5 4v-4H4zM8 9.5h8M8 12.5h5" />),
+  cal: ico(<Path d="M4 6h16v14H4zM4 10h16M8 3.5v4M16 3.5v4" />),
+  chart: ico(<Path d="M4 20h16M7 16v-5M12 16V7M17 16v-8" />),
+  link: ico(<Path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />),
+  personAdd: ico(
+    <>
+      <Circle cx={10} cy={8} r={3.5} />
+      <Path d="M3 20a7 7 0 0 1 14 0M19 8v6M16 11h6" />
+    </>,
+  ),
 };
 
 /** 現在地ボタンのアイコン（ふつう／現在地に合わせ中／向いている方向が上） */
