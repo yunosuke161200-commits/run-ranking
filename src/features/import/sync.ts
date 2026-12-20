@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState, Platform } from 'react-native';
+import { AppState, Keyboard, Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
 
@@ -31,7 +31,11 @@ export function syncHealth(): Promise<number> {
     if (!user.user) return 0;
     const { data: ds } = await supabase.from('data_sources').select('id, last_synced_at').eq('kind', p.kind).maybeSingle();
     // 初めてなら読み取りの許可を先に求める
-    if (!ds) await p.mod.requestHealthPermission();
+    // （開いているキーボードは閉じておく。許可の画面の上に重なって出てしまうため）
+    if (!ds) {
+      Keyboard.dismiss();
+      await p.mod.requestHealthPermission();
+    }
     const since = ds?.last_synced_at
       ? new Date(new Date(ds.last_synced_at).getTime() - LOOKBACK_DAYS * 86400_000)
       : new Date(Date.now() - FIRST_DAYS * 86400_000);
@@ -72,6 +76,7 @@ export function syncHealth(): Promise<number> {
 export async function requestHealthAccess() {
   const p = platformSource();
   if (!p || !p.mod.available) return false;
+  Keyboard.dismiss();
   return p.mod.requestHealthPermission();
 }
 
