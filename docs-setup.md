@@ -47,7 +47,7 @@ npx eas-cli@latest build --profile preview --platform android
 ```
 git switch main
 git pull
-npx.cmd eas-cli@latest update --channel preview --message "修正の内容"
+npx.cmd eas-cli@latest update --channel preview --environment preview --message "修正の内容"
 ```
 
 iPhoneでアプリを一度閉じて開き直すと、最新版に変わります（2回開き直すと確実）。
