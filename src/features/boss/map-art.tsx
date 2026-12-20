@@ -61,36 +61,36 @@ export const PLACES: [string, number, number][] = [
 export const MapArt = memo(function MapArt({ spots }: { spots: { lat: number; lng: number }[] }) {
   return (
     <Svg width={MAP_W} height={MAP_H} viewBox={`0 0 ${MAP_W} ${MAP_H}`} pointerEvents="none">
-      <Rect width={MAP_W} height={MAP_H} fill="#171C1D" />
-      <Path d={GRID.join('')} stroke="#1E2526" strokeWidth={1} />
+      <Rect width={MAP_W} height={MAP_H} fill="#F8F4F0" />
+      <Path d={GRID.join('')} stroke="#EFEAE4" strokeWidth={1} />
       {PARKS.map(([la, lo, rx, ry], i) => (
-        <Ellipse key={`p${i}`} cx={px(lo)} cy={py(la)} rx={rx} ry={ry} fill="#1B2620" />
+        <Ellipse key={`p${i}`} cx={px(lo)} cy={py(la)} rx={rx} ry={ry} fill="#D8E8C8" />
       ))}
       {spots.map((s, i) => (
-        <Ellipse key={`s${i}`} cx={px(s.lng)} cy={py(s.lat)} rx={40} ry={24} fill="#1D2B22" />
+        <Ellipse key={`s${i}`} cx={px(s.lng)} cy={py(s.lat)} rx={40} ry={24} fill="#D8E8C8" />
       ))}
-      <Polygon points={BAY} fill="#0F2430" />
-      <G fill="none" stroke="#1D3A4A" strokeLinecap="round" strokeLinejoin="round">
+      <Polygon points={BAY} fill="#A9D3EE" />
+      <G fill="none" stroke="#A9D3EE" strokeLinecap="round" strokeLinejoin="round">
         {RIVERS.map(([pts, w], i) => (
           <Polyline key={i} points={pts} strokeWidth={w} />
         ))}
       </G>
-      <G fill="none" stroke="#2C3436" strokeWidth={5} strokeLinecap="round">
+      <G fill="none" stroke="#FFFFFF" strokeWidth={5} strokeLinecap="round">
         {RADIALS.map((pts, i) => (
           <Polyline key={i} points={pts} />
         ))}
       </G>
-      <G fill="none" stroke="#262E30" strokeWidth={7}>
+      <G fill="none" stroke="#FCE9A8" strokeWidth={7}>
         {ROADS.map((pts, i) => (
           <Polyline key={i} points={pts} />
         ))}
       </G>
-      <G fill="none" stroke="#3A3330" strokeWidth={3} strokeDasharray="14 6">
+      <G fill="none" stroke="#B8B8B8" strokeWidth={3} strokeDasharray="14 6">
         {RAILS.map((pts, i) => (
           <Polyline key={i} points={pts} />
         ))}
       </G>
-      <Polyline points={LOOP} fill="none" stroke="#3D4A3F" strokeWidth={5} strokeDasharray="12 8" />
+      <Polyline points={LOOP} fill="none" stroke="#C9DDB4" strokeWidth={5} strokeDasharray="12 8" />
     </Svg>
   );
 });

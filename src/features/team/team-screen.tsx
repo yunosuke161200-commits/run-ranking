@@ -1,52 +1,57 @@
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { Btn, Cap, GIcon, Num, Soon, Win, plate, useCloseWindows } from '@/components/gui';
 import { Hero } from '@/components/hero';
-import { Avatar } from '@/components/avatar';
 import { IconChevronRight, IconCrown } from '@/components/icons';
 import { Term } from '@/components/term';
-import { Card, EmptyCard, H2, PrimaryButton, Segmented, cardStyle, fmtNum } from '@/components/ui';
-import { Colors, FontSize, MinTouch, Radius, Space, tabular } from '@/constants/theme';
+import { Card, EmptyCard, H2, Segmented, cardStyle, fmtNum } from '@/components/ui';
+import { Colors, FontSize, Line, MinTouch, Radius, Space, tabular } from '@/constants/theme';
 import { daysLeftUntil } from '@/lib/period';
 import { useAsync } from '@/lib/use-async';
+import { loadBossHub } from '@/features/boss/data';
 import { loadTeamRanking, recommendTeams } from '@/features/teams/data';
-import { TeamBadges, TeamMark } from '@/features/teams/parts';
+import { TeamMark } from '@/features/teams/parts';
 
 import { ContributionView, NationalView } from './contribution-view';
 import { EventsSection } from './events';
-import { createLeague, fmtSegTime, loadMyLeagues, loadOverview, type Overview } from './data';
+import { createLeague, fmtSegTime, loadContribution, loadMyLeagues, loadNational, loadOverview, type Overview } from './data';
 
 const daysLeft = daysLeftUntil;
-const ROLE: Record<string, string> = { owner: 'あなたは作成者', admin: 'あなたは管理者', member: 'メンバー' };
+const ROLE: Record<string, string> = { owner: '作成者', admin: '管理者', member: 'メンバー' };
 
-/** S-40／S-41 チーム（参加中のリーグ） */
+type TeamView = 'hub' | 'mem' | 'league' | 'meet' | 'rec' | 'set';
+const TITLE: Record<TeamView, string> = { hub: 'チーム', mem: 'メンバー', league: 'リーグ', meet: '練習会', rec: 'チームの記録', set: '設定' };
+
+/** チーム（地図の上のウィンドウ）。真ん中に6つの入口があり、押すと中身が入れ替わる */
 export function TeamScreen() {
   const leagues = useAsync(loadMyLeagues, []);
   const [selected, setSelected] = useState<string | null>(null);
+  const [view, setView] = useState<TeamView>('hub');
   const id = selected ?? leagues.data?.[0]?.id ?? null;
   const ov = useAsync(() => (id ? loadOverview(id) : Promise.resolve(null)), [id]);
 
   const refresh = async () => {
     await Promise.all([leagues.refresh(), ov.refresh()]);
   };
+  const none = leagues.data && leagues.data.length === 0;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <Win title={none ? 'チーム' : TITLE[view]} scroll={false} onBack={view !== 'hub' ? () => setView('hub') : undefined}>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={leagues.refreshing || ov.refreshing} onRefresh={refresh} tintColor={Colors.brand} />}>
-        {leagues.data && leagues.data.length > 1 ? (
+        refreshControl={<RefreshControl refreshing={leagues.refreshing || ov.refreshing} onRefresh={refresh} tintColor={Colors.text} />}>
+        {view === 'hub' && leagues.data && leagues.data.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Space.s }}>
             {leagues.data.map((l) => {
               const on = l.id === id;
               return (
                 <Pressable key={l.id} onPress={() => setSelected(l.id)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.chip, on && styles.chipOn]}>
-                  <Text style={[styles.chipText, on && { color: Colors.brand }]}>{l.name}</Text>
+                  <Text style={[styles.chipText, on && { color: Colors.onBrand }]}>{l.name}</Text>
                 </Pressable>
               );
             })}
@@ -55,81 +60,120 @@ export function TeamScreen() {
 
         {leagues.error || ov.error ? <EmptyCard title="読み込めませんでした" body="下に引っぱって読み込み直してください。" /> : null}
         {!leagues.data ? (
-          <ActivityIndicator color={Colors.brand} style={{ marginTop: Space.xxl }} />
-        ) : leagues.data.length === 0 ? (
+          <ActivityIndicator color={Colors.text} style={{ marginTop: Space.xxl }} />
+        ) : none ? (
           <NoTeam onCreated={(newId) => { setSelected(newId); leagues.reload(); }} />
         ) : ov.data ? (
-          <TeamPage o={ov.data} />
+          <TeamPage o={ov.data} view={view} setView={setView} />
         ) : (
-          <ActivityIndicator color={Colors.brand} style={{ marginTop: Space.xxl }} />
+          <ActivityIndicator color={Colors.text} style={{ marginTop: Space.xxl }} />
         )}
       </ScrollView>
-    </SafeAreaView>
+    </Win>
   );
 }
 
-type TeamTab = 'contrib' | 'act' | 'nat';
-
-function TeamPage({ o }: { o: Overview }) {
-  const [tab, setTab] = useState<TeamTab>('contrib');
-  const [avg, setAvg] = useState(o.battle?.metric !== 'sum');
-  const invite = () => {
-    const url = Linking.createURL(`join/${o.league.invite_code}`);
-    Share.share({ message: `ランニングチーム「${o.league.name}」に参加しよう。招待コード ${o.league.invite_code}\n${url}` });
-  };
+function TeamPage({ o, view, setView }: { o: Overview; view: TeamView; setView: (v: TeamView) => void }) {
   const isAdmin = o.league.my_role !== 'member';
+  if (view === 'mem') return <ContributionView leagueId={o.league.id} isAdmin={isAdmin} />;
+  if (view === 'league') return <NationalView leagueId={o.league.id} />;
+  if (view === 'meet') return <EventsSection leagueId={o.league.id} />;
+  if (view === 'rec') return <TeamRecords o={o} />;
+  if (view === 'set') return <TeamSettings o={o} />;
+  return <TeamHub o={o} setView={setView} />;
+}
+
+/** チームのいちばん上：名前・チームのボス・6つの入口 */
+function TeamHub({ o, setView }: { o: Overview; setView: (v: TeamView) => void }) {
+  const contrib = useAsync(() => loadContribution(o.league.id), [o.league.id]);
+  const nat = useAsync(() => loadNational(o.league.id), [o.league.id]);
+  const hub = useAsync(loadBossHub, []);
+  const closeAll = useCloseWindows();
+  const week = contrib.data ? contrib.data.members.reduce((a, m) => a + m.points.total, 0) : null;
+  const myNat = nat.data?.rows.find((r) => r.mine);
+  const raidsDone = hub.data ? hub.data.list.filter((b) => b.team_defeated).length : null;
+
+  const tiles: { k: TeamView | 'chat'; icon: ReactNode; t: string; sub: string }[] = [
+    { k: 'mem', icon: <GIcon.people size={24} />, t: 'メンバー', sub: `${o.league.member_count}人` },
+    { k: 'league', icon: <GIcon.crown size={24} />, t: 'リーグ', sub: myNat ? `全国 ${myNat.rank}位` : '全国の順位' },
+    { k: 'chat', icon: <GIcon.chat size={24} />, t: 'チャット', sub: 'スタンプとひとこと' },
+    { k: 'meet', icon: <GIcon.cal size={24} />, t: '練習会', sub: '予定と参加' },
+    { k: 'rec', icon: <GIcon.chart size={24} />, t: 'チームの記録', sub: o.goal ? '今月の目標' : '区間と対抗戦' },
+    { k: 'set', icon: <GIcon.gear size={24} />, t: '設定', sub: '招待コードなど' },
+  ];
 
   return (
-    <>
-      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-        <View style={styles.teamIcon}>
-          <Svg width={36} height={36} viewBox="0 0 24 24" fill="none" stroke="#7FD1FF" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <Path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" />
-            <Path d="M12 3l3 6H9z" />
-          </Svg>
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.teamName} accessibilityRole="header">
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <TeamMark id={o.league.id} name={o.league.name} size={60} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.teamName} numberOfLines={1} accessibilityRole="header">
             {o.league.name}
           </Text>
-          <Text style={styles.sub}>{[o.league.area, `メンバー${o.league.member_count}人`, ROLE[o.league.my_role]].filter(Boolean).join('・')}</Text>
+          <Text style={styles.sub}>
+            {o.league.member_count}人 ・ 今週 <Num style={{ fontSize: 12, color: Colors.textSub }}>{week == null ? '—' : week.toLocaleString('ja-JP')}</Num>点
+          </Text>
         </View>
       </View>
-      {o.league.description ? <Text style={styles.desc}>{o.league.description}</Text> : null}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Pressable onPress={invite} accessibilityRole="button" style={styles.inviteBtn}>
-          <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={Colors.onBrand} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
-            <Path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
-            <Path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-          </Svg>
-          <Text style={styles.inviteText}>招待リンクを送る</Text>
-        </Pressable>
-        {isAdmin ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="管理者メニュー" style={styles.adminBtn} onPress={() => router.push({ pathname: '/admin', params: { league: o.league.id } })}>
-            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={Colors.text} strokeWidth={2} strokeLinecap="round">
-              <Path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
-              <Circle cx={16} cy={7} r={2} />
-              <Circle cx={10} cy={17} r={2} />
-            </Svg>
+
+      <Pressable onPress={closeAll} accessibilityRole="button" accessibilityLabel="チームのボス。地図でボスをえらぶ" style={styles.bossCard}>
+        <View style={[styles.bossFace]}>
+          <GIcon.flag size={26} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={{ fontSize: 11, color: Colors.textSub, fontWeight: '700' }}>チームボス</Text>
+            <View style={styles.live}>
+              <View style={styles.liveDot} />
+              <Text style={{ fontSize: 10, fontWeight: '700', color: Colors.text }}>出現中</Text>
+            </View>
+            <View style={{ flex: 1 }} />
+            <Text style={{ fontSize: 11, color: Colors.textSub }}>残り{daysLeft(weekEnd())}日</Text>
+          </View>
+          <Text style={{ fontSize: 16, fontWeight: '700', color: Colors.text, marginTop: 2 }} numberOfLines={1}>
+            地図のボスにみんなで挑む
+          </Text>
+          <Text style={{ fontSize: 11, color: Colors.textSub, marginTop: 4 }}>
+            今週チームで倒したボス <Num style={{ fontSize: 14 }}>{raidsDone ?? '—'}</Num> 体
+          </Text>
+        </View>
+        <GIcon.chev size={18} />
+      </Pressable>
+
+      <View style={styles.grid}>
+        {tiles.map((t) => (
+          <Pressable
+            key={t.k}
+            onPress={() => (t.k === 'chat' ? router.push({ pathname: '/soon', params: { title: 'チャット', what: 'チームのチャット' } }) : setView(t.k))}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.tile, pressed && { backgroundColor: Colors.pressed }]}>
+            <View style={{ height: 28, justifyContent: 'center' }}>{t.icon}</View>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: Colors.text }}>{t.t}</Text>
+            <Text style={{ fontSize: 10, color: Colors.textSub }} numberOfLines={1}>
+              {t.sub}
+            </Text>
           </Pressable>
-        ) : null}
+        ))}
       </View>
+    </View>
+  );
+}
 
-      <Segmented<TeamTab>
-        items={[{ key: 'contrib', label: '貢献' }, { key: 'act', label: 'チームの活動' }, { key: 'nat', label: '全国' }]}
-        value={tab}
-        onChange={setTab}
-      />
-      {tab === 'contrib' ? <ContributionView leagueId={o.league.id} isAdmin={isAdmin} /> : null}
-      {tab === 'nat' ? <NationalView leagueId={o.league.id} /> : null}
-      {tab === 'act' ? (
-        <>
-          <TeamRankLink leagueId={o.league.id} />
+/** 今週の日曜（YYYY-MM-DD） */
+function weekEnd() {
+  const j = new Date(Date.now() + 9 * 3600_000);
+  const add = (7 - j.getUTCDay()) % 7;
+  return new Date(j.getTime() + add * 86400_000).toISOString().slice(0, 10);
+}
 
-          {o.goal ? <GoalCard g={o.goal} /> : null}
-
-          <EventsSection leagueId={o.league.id} />
-
+/** チームの記録：今月の目標・対抗戦・区間・スポット */
+function TeamRecords({ o }: { o: Overview }) {
+  const [avg, setAvg] = useState(o.battle?.metric !== 'sum');
+  const isAdmin = o.league.my_role !== 'member';
+  return (
+    <>
+      <TeamRankLink leagueId={o.league.id} />
+      {o.goal ? <GoalCard g={o.goal} /> : null}
           {o.battle ? (
             <Card style={{ gap: 12 }}>
               <H2 right={`${o.battle.ends_on.slice(5).replace('-', '/').replace(/^0/, '')}まで・残り${daysLeft(o.battle.ends_on)}日`}>{o.battle.name}</H2>
@@ -209,26 +253,44 @@ function TeamPage({ o }: { o: Overview }) {
             </View>
           ) : null}
 
-          <View style={{ gap: 8 }}>
-            <H2
-              right={
-                <Pressable onPress={() => router.push('/ranking')} accessibilityRole="link" hitSlop={8}>
-                  <Text style={styles.link}>ランキングで見る</Text>
-                </Pressable>
-              }>
-              メンバー
-            </H2>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingRight: 8 }} accessible accessibilityLabel={`メンバー ${o.members.map((m) => m.name).join('、')}`}>
-              {o.members.map((m) => (
-                <View key={m.id} style={{ marginRight: -8 }}>
-                  <Avatar name={m.name} size={38} colorIndex={m.avatar_color} url={m.avatar_url} ring={Colors.card} ringWidth={3} />
-                </View>
-              ))}
-            </View>
-          </View>
-        </>
-      ) : null}
     </>
+  );
+}
+
+/** 設定：招待・管理者メニュー・ほかのチーム */
+function TeamSettings({ o }: { o: Overview }) {
+  const isAdmin = o.league.my_role !== 'member';
+  const invite = () => {
+    const url = Linking.createURL(`join/${o.league.invite_code}`);
+    Share.share({ message: `ランニングチーム「${o.league.name}」に参加しよう。招待コード ${o.league.invite_code}\n${url}` });
+  };
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={[plate, { borderRadius: 16, padding: 14, gap: 4 }]}>
+        <Cap>招待コード</Cap>
+        <Num style={{ fontSize: 26, letterSpacing: 3 }}>{o.league.invite_code}</Num>
+        <Text style={styles.note}>このコードかリンクを送ると、仲間がチームに入れます。</Text>
+      </View>
+      <Btn pri label="仲間を誘う" icon={<GIcon.link size={18} color={Colors.onBrand} />} onPress={invite} />
+      <View style={[plate, { borderRadius: 16, paddingHorizontal: 14 }]}>
+        <Row label="チーム名" value={o.league.name} />
+        <Row label="活動場所" value={o.league.area ?? '—'} />
+        <Row label="あなたの役割" value={ROLE[o.league.my_role]} last />
+      </View>
+      {isAdmin ? <Btn label="管理者メニュー" icon={<GIcon.gear size={18} />} onPress={() => router.push({ pathname: '/admin', params: { league: o.league.id } })} /> : null}
+      <Btn label="ほかのチームを探す" onPress={() => router.push('/teams')} />
+    </View>
+  );
+}
+
+function Row({ label, value, last }: { label: string; value: string; last?: boolean }) {
+  return (
+    <View style={[{ flexDirection: 'row', alignItems: 'center', minHeight: 46, gap: 10 }, !last && { borderBottomWidth: 1, borderBottomColor: Colors.rule }]}>
+      <Text style={{ fontSize: 13, color: Colors.textSub, flex: 1 }}>{label}</Text>
+      <Text style={{ fontSize: 14, fontWeight: '700', color: Colors.text }} numberOfLines={1}>
+        {value}
+      </Text>
+    </View>
   );
 }
 
@@ -250,29 +312,6 @@ function TeamRankLink({ leagueId }: { leagueId: string }) {
         </View>
       </Pressable>
     </View>
-  );
-}
-
-/** チーム未所属のとき：おすすめのチームと、探す入口 */
-function FindTeams() {
-  const q = useAsync(recommendTeams, []);
-  return (
-    <Card style={{ gap: 12 }}>
-      <H2>
-        あなたに合いそうなチーム
-      </H2>
-      {(q.data ?? []).map((t) => (
-        <Pressable key={t.id} onPress={() => router.push({ pathname: '/teams/[id]', params: { id: t.id } })} accessibilityRole="button" style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-          <TeamMark id={t.id} name={t.name} size={44} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={styles.segName} numberOfLines={1}>{t.name}</Text>
-            <TeamBadges t={t} showJoin={false} />
-          </View>
-          <IconChevronRight color={Colors.textMuted} />
-        </Pressable>
-      ))}
-      <PrimaryButton label="チームを探す" onPress={() => router.push('/teams')} />
-    </Card>
   );
 }
 
@@ -341,10 +380,14 @@ function GoalCard({ g }: { g: NonNullable<Overview['goal']> }) {
   );
 }
 
+/** チームに入っていないとき（モックの「チームに入ろう」） */
 function NoTeam({ onCreated }: { onCreated: (id: string) => void }) {
+  const near = useAsync(recommendTeams, []);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [code, setCode] = useState('');
+  const [make, setMake] = useState(false);
   const [name, setName] = useState('');
   const [area, setArea] = useState('');
-  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const create = async () => {
@@ -359,36 +402,77 @@ function NoTeam({ onCreated }: { onCreated: (id: string) => void }) {
       setBusy(false);
     }
   };
+  const go = () => code.trim() && router.push({ pathname: '/join/[code]', params: { code: code.trim() } });
   return (
-    <>
-      <Text style={styles.h1} accessibilityRole="header">
-        チーム
-      </Text>
-      <Text style={styles.desc}>一緒に走る仲間が見つかります。走り始めたばかりの人を歓迎しているチームもあります。</Text>
-      <FindTeams />
-      <Card style={{ gap: 12 }}>
-        <H2>招待コードで参加する</H2>
-        <TextInput value={code} onChangeText={setCode} placeholder="招待コード（8文字）" placeholderTextColor={Colors.textFaint} autoCapitalize="none" style={styles.input} accessibilityLabel="招待コード" />
-        <PrimaryButton label="チームを確認する" onPress={() => code.trim() && router.push({ pathname: '/join/[code]', params: { code: code.trim() } })} />
-      </Card>
-      <Card style={{ gap: 12 }}>
-        <H2>新しくチームを作る</H2>
-        <TextInput value={name} onChangeText={setName} placeholder="チームの名前（例：多摩川ランナーズ）" placeholderTextColor={Colors.textFaint} maxLength={30} style={styles.input} accessibilityLabel="チームの名前" />
-        <TextInput value={area} onChangeText={setArea} placeholder="活動場所（例：二子玉川〜丸子橋）" placeholderTextColor={Colors.textFaint} style={styles.input} accessibilityLabel="活動場所" />
-        {err ? <Text style={{ color: Colors.down, fontSize: FontSize.small }}>{err}</Text> : null}
-        <PrimaryButton label={busy ? '作成中…' : 'チームを作る'} onPress={create} disabled={busy || !name.trim()} />
-        <Text style={styles.note}>作ったあと、招待リンクを仲間に送れます。1チーム100人まで。</Text>
-      </Card>
-    </>
+    <View>
+      <View style={{ alignItems: 'center', paddingTop: 6 }}>
+        <View style={[plate, { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' }]}>
+          <GIcon.team size={34} />
+        </View>
+        <Text style={{ fontSize: 22, fontWeight: '700', color: Colors.text, marginTop: 14 }}>チームに入ろう</Text>
+        <Text style={{ fontSize: 13, color: Colors.text, marginTop: 8, lineHeight: 22, textAlign: 'center' }}>
+          仲間と走った距離を合わせて、全国のチームと{'\n'}毎週競います。チームのボスにも挑めます。
+        </Text>
+      </View>
+      {codeOpen ? (
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 18 }}>
+          <TextInput value={code} onChangeText={setCode} placeholder="招待コード" placeholderTextColor={Colors.textFaint} autoCapitalize="none" autoFocus onSubmitEditing={go} style={[styles.input, { flex: 1 }]} accessibilityLabel="招待コード" />
+          <Btn pri sm label="入る" onPress={go} disabled={!code.trim()} style={{ minHeight: 52, alignSelf: 'auto' }} />
+        </View>
+      ) : (
+        <Btn pri label="招待コードで入る" onPress={() => setCodeOpen(true)} style={{ marginTop: 18, minHeight: 56 }} />
+      )}
+      <Cap style={{ marginTop: 20 }}>近くのチーム</Cap>
+      {(near.data ?? []).slice(0, 5).map((t) => (
+        <View key={t.id} style={styles.nearRow}>
+          <TeamMark id={t.id} name={t.name} size={38} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: Colors.text }} numberOfLines={1}>
+              {t.name}
+            </Text>
+            <Text style={{ fontSize: 11, color: Colors.textSub }} numberOfLines={1}>
+              {[t.area, `${t.member_count}人`].filter(Boolean).join(' ・ ')}
+            </Text>
+          </View>
+          <Btn sm label="見る" onPress={() => router.push({ pathname: '/teams/[id]', params: { id: t.id } })} />
+        </View>
+      ))}
+      {near.data && near.data.length === 0 ? <Text style={[styles.note, { marginTop: 8 }]}>近くのチームは見つかりませんでした。</Text> : null}
+      {make ? (
+        <View style={{ gap: 10, marginTop: 18 }}>
+          <Cap>新しくチームを作る</Cap>
+          <TextInput value={name} onChangeText={setName} placeholder="チームの名前（例：多摩川ランナーズ）" placeholderTextColor={Colors.textFaint} maxLength={30} style={styles.input} accessibilityLabel="チームの名前" />
+          <TextInput value={area} onChangeText={setArea} placeholder="活動場所（例：二子玉川〜丸子橋）" placeholderTextColor={Colors.textFaint} style={styles.input} accessibilityLabel="活動場所" />
+          {err ? <Text style={{ color: Colors.down, fontSize: FontSize.small }}>{err}</Text> : null}
+          <Btn pri label={busy ? '作成中…' : 'チームを作る'} onPress={create} disabled={busy || !name.trim()} />
+          <Text style={styles.note}>作ったあと、招待リンクを仲間に送れます。1チーム100人まで。</Text>
+        </View>
+      ) : (
+        <Btn label="チームを作る" onPress={() => setMake(true)} style={{ marginTop: 16 }} />
+      )}
+      <Btn label="ほかのチームを探す" onPress={() => router.push('/teams')} style={{ marginTop: 8 }} />
+      <Text style={{ fontSize: 11, color: Colors.textSub, textAlign: 'center', marginTop: 10 }}>チームはあとから抜けられます</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  bossCard: {
+    ...plate, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, paddingVertical: 12, paddingLeft: 10, paddingRight: 12, borderRadius: 16,
+  },
+  bossFace: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#EDEDED', borderWidth: Line, borderColor: Colors.line, alignItems: 'center', justifyContent: 'center' },
+  live: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: Colors.text, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Colors.down },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  tile: {
+    ...plate, width: '31.6%', flexGrow: 1, minHeight: 96, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4,
+  },
+  nearRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, borderBottomWidth: 1, borderBottomColor: Colors.rule },
   safe: { flex: 1, backgroundColor: Colors.background },
-  content: { paddingTop: 20, paddingHorizontal: Space.l, paddingBottom: Space.xl, gap: Space.l },
+  content: { padding: 18, paddingBottom: Space.xl, gap: Space.l },
   h1: { fontSize: FontSize.h1, fontWeight: '800', color: Colors.text },
   chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: Colors.line, backgroundColor: Colors.card, justifyContent: 'center' },
-  chipOn: { borderColor: Colors.brand, backgroundColor: Colors.brandTint },
+  chipOn: { borderColor: Colors.text, backgroundColor: Colors.text },
   chipText: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
   teamIcon: { width: 64, height: 64, borderRadius: 18, backgroundColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
   teamName: { fontSize: 22, fontWeight: '800', color: Colors.text },
@@ -423,5 +507,5 @@ const styles = StyleSheet.create({
   linkValue: { fontSize: 22, color: Colors.text },
   linkValueSm: { fontSize: 17, fontWeight: '700', color: Colors.text, lineHeight: 28 },
   linkUnit: { fontSize: 13, color: Colors.textMuted },
-  input: { height: 48, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line, paddingHorizontal: 14, fontSize: FontSize.body, color: Colors.text, backgroundColor: Colors.card },
+  input: { height: 52, borderRadius: Radius.button, borderWidth: Line, borderColor: Colors.line, paddingHorizontal: 14, fontSize: FontSize.body, color: Colors.text, backgroundColor: Colors.card },
 });

@@ -12,6 +12,14 @@ import { DialogHost } from '@/components/dialog';
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 
+/** ウィンドウで開く画面（src/components/gui.tsx の WINDOW_ROUTES と同じ並び） */
+const WINDOWS = ['feed', 'team', 'ranking', 'missions', 'inbox', 'run', 'soon', 'notifications', 'boss/zukan', 'boss/w/[id]', 'boss/challenge/[id]'] as const;
+const WINDOW_OPTIONS = {
+  presentation: 'transparentModal',
+  animation: 'fade',
+  contentStyle: { backgroundColor: 'transparent' },
+} as const;
+
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -19,7 +27,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthProvider>
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
           <RootStack />
           <DialogHost />
         </AuthProvider>
@@ -48,30 +56,24 @@ function RootStack() {
       }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="notifications"
-          options={{ headerShown: true, title: '通知', headerBackTitle: '戻る', headerTintColor: Colors.brand }}
-        />
-        <Stack.Screen
-          name="results"
-          options={{ headerShown: true, title: '過去の結果', headerBackTitle: '戻る', headerTintColor: Colors.brand }}
-        />
-        <Stack.Screen name="user/[id]" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
+        {/* 地図の上に重なるウィンドウ（後ろの地図が少し透けて見える） */}
+        {WINDOWS.map((name) => (
+          <Stack.Screen key={name} name={name} options={WINDOW_OPTIONS} />
+        ))}
+        <Stack.Screen name="me" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="results" options={{ headerShown: true, title: '過去の結果', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
+        <Stack.Screen name="user/[id]" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
         <Stack.Screen name="activity/[id]" />
-        <Stack.Screen name="join/[code]" options={{ headerShown: true, title: 'チームに参加', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
+        <Stack.Screen name="join/[code]" options={{ headerShown: true, title: 'チームに参加', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
         <Stack.Screen name="recap" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
-        <Stack.Screen name="welcome" options={{ headerShown: true, title: 'プロフィール', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="settings" options={{ headerShown: true, title: '設定', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="teams/index" options={{ headerShown: true, title: 'チーム', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="teams/[id]" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="segment/[id]" options={{ headerShown: true, title: '区間', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="admin" options={{ headerShown: true, title: '管理者メニュー', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="boss/index" options={{ headerShown: true, title: 'あなたの強さ', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="boss/zukan" options={{ headerShown: true, title: 'ボス図鑑', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="missions" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="ranking" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="boss/[id]" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
-        <Stack.Screen name="boss/challenge/[id]" options={{ headerShown: true, title: 'ボス戦', headerBackTitle: '戻る', headerTintColor: Colors.brand }} />
+        <Stack.Screen name="welcome" options={{ headerShown: true, title: 'プロフィール', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
+        <Stack.Screen name="settings" options={{ headerShown: true, title: '設定', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
+        <Stack.Screen name="teams/index" options={{ headerShown: true, title: 'チーム', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
+        <Stack.Screen name="teams/[id]" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
+        <Stack.Screen name="segment/[id]" options={{ headerShown: true, title: '区間', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
+        <Stack.Screen name="admin" options={{ headerShown: true, title: '管理者メニュー', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
+        <Stack.Screen name="boss/index" options={{ headerShown: true, title: 'あなたの強さ', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
+        <Stack.Screen name="boss/[id]" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />

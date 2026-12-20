@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { Colors, Fonts, Line } from '@/constants/theme';
 
 import type { BossPhase } from './schedule';
 
@@ -20,6 +20,8 @@ export type BossMapHandle = {
   /** zoom は「地図の絵の拡大率」（0.22〜1.6）。本物の地図ではズームレベルに読み替える */
   centerOn: (p: { lat: number; lng: number }, zoom?: number, animate?: boolean) => void;
   zoomBy: (f: number) => void;
+  /** 地図の向きと傾き。bearing＝上に来る方角（0で北が上）、pitch＝傾き（0で真上から） */
+  orient: (p: { lat: number; lng: number } | null, bearing: number, pitch?: number) => void;
 };
 
 export type BossMapProps = {
@@ -29,36 +31,29 @@ export type BossMapProps = {
   onPinPress: (id: string) => void;
   /** 最初に表示する場所と拡大率 */
   home: { lat: number; lng: number; zoom: number };
+  /** 指で地図を動かしはじめたとき（現在地ボタンを「ふつう」に戻す） */
+  onUserMove?: () => void;
 };
 
-const TAG: Record<MapPin['phase'], { bg: string; fg: string; border: string }> = {
-  live: { bg: Colors.brand, fg: '#000', border: Colors.brand },
-  always: { bg: Colors.brand, fg: '#000', border: Colors.brand },
-  hurry: { bg: Colors.down, fg: '#fff', border: Colors.down },
-  lock: { bg: 'rgba(18,18,18,0.92)', fg: Colors.textSub, border: Colors.line },
-  done: { bg: Colors.gold, fg: '#000', border: Colors.gold },
-};
-
+/**
+ * 地図のピン（動作モックと同じ）。上にボス（絵はあとで3Dに差し替え）、下に白い札で「距離 ・ 残り時間」。
+ * もうすぐ帰るボスは札を赤い線に、まだ出ていないボスは薄く小さく。
+ */
 export const Pin = memo(function Pin({ pin, selected, onPress }: { pin: MapPin; selected: boolean; onPress: (id: string) => void }) {
-  const t = TAG[pin.phase];
   const lock = pin.phase === 'lock';
+  const hurry = pin.phase === 'hurry';
   return (
-    <Pressable onPress={() => onPress(pin.id)} accessibilityRole="button" accessibilityLabel={`${pin.label}、${pin.tag}`} style={styles.pin} hitSlop={4}>
-      <View
-        style={[
-          styles.tok,
-          { backgroundColor: pin.color },
-          lock && styles.tokLock,
-          pin.phase === 'done' && { borderColor: Colors.gold },
-          selected && styles.tokSel,
-        ]}>
-        <Text style={[styles.tokText, lock && { color: '#BBBBBB' }]} numberOfLines={2}>
-          {pin.short}
-        </Text>
-        {lock ? <View style={styles.tokShade} /> : null}
+    <Pressable onPress={() => onPress(pin.id)} accessibilityRole="button" accessibilityLabel={`${pin.label}、${pin.tag}`} style={[styles.pin, lock && styles.soon]} hitSlop={4}>
+      <View style={[styles.tok, selected && styles.tokSel]}>
+        <View style={[styles.body, { backgroundColor: pin.color }]}>
+          <Text style={styles.tokText} numberOfLines={2}>
+            {pin.short}
+          </Text>
+        </View>
+        {pin.phase === 'done' ? <Text style={styles.star}>★</Text> : null}
       </View>
-      <View style={[styles.tag, { backgroundColor: t.bg, borderColor: t.border }]}>
-        <Text style={[styles.tagText, { color: t.fg }]} numberOfLines={1}>
+      <View style={[styles.tag, hurry && { borderColor: Colors.down }, selected && { borderColor: Colors.text }]}>
+        <Text style={[styles.tagText, hurry && { color: Colors.down, fontWeight: '600' }]} numberOfLines={1}>
           {pin.tag}
         </Text>
       </View>
@@ -68,14 +63,12 @@ export const Pin = memo(function Pin({ pin, selected, onPress }: { pin: MapPin; 
 
 const styles = StyleSheet.create({
   pin: { alignItems: 'center', gap: 4, padding: 4 },
-  tok: {
-    width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#FFFFFF', overflow: 'hidden',
-    shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 8, shadowOffset: { width: 0, height: 6 }, elevation: 6,
-  },
-  tokLock: { borderColor: '#555555' },
-  tokShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.55)' },
-  tokSel: { borderColor: Colors.brand, transform: [{ scale: 1.12 }] },
-  tokText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', textAlign: 'center', lineHeight: 14, zIndex: 1 },
-  tag: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 2 },
-  tagText: { fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  soon: { opacity: 0.6, transform: [{ scale: 0.9 }] },
+  tok: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EDEDED', borderWidth: Line, borderColor: Colors.line },
+  tokSel: { borderColor: Colors.text, borderWidth: 2.5 },
+  body: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  tokText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800', textAlign: 'center', lineHeight: 13 },
+  star: { position: 'absolute', right: -4, top: -4, fontSize: 16, color: Colors.text },
+  tag: { backgroundColor: '#fff', borderRadius: 8, borderWidth: Line, borderColor: Colors.line, paddingHorizontal: 8, paddingVertical: 3 },
+  tagText: { fontSize: 11.5, color: Colors.text, fontFamily: Fonts.numMedium, fontVariant: ['tabular-nums'] },
 });

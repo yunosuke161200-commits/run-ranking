@@ -222,7 +222,7 @@ function moreMenu(d: ProfilePage) {
   ]);
 }
 
-function SelfSettings({ d, frames, onChange, reloadFrames }: { d: ProfilePage; frames: Frame[]; onChange: (p: Partial<ProfilePage>) => void; reloadFrames: () => void }) {
+export function SelfSettings({ d, frames, onChange, reloadFrames }: { d: ProfilePage; frames: Frame[]; onChange: (p: Partial<ProfilePage>) => void; reloadFrames: () => void }) {
   const [mask, setMask] = useState(d.home_mask_m ?? 500);
   useEffect(() => setMask(d.home_mask_m ?? 500), [d.home_mask_m]);
   const maskText = mask >= 1000 ? `${(mask / 1000).toFixed(1).replace('.0', '')}km` : `${mask}m`;

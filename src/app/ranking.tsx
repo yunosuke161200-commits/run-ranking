@@ -1,1 +1,6 @@
-export { RankingScreen as default } from '@/features/ranking/ranking-screen';
+import { RankingScreen } from '@/features/ranking/ranking-screen';
+
+/** ランキング（地図の上のウィンドウ） */
+export default function Ranking() {
+  return <RankingScreen />;
+}
