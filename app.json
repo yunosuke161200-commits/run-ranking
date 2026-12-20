@@ -12,7 +12,8 @@
       "bundleIdentifier": "com.yunosuke16.runranking",
       "supportsTablet": false,
       "infoPlist": {
-        "NSHealthShareUsageDescription": "ランの距離・時間・獲得標高・歩数・心拍・ルートを読み、ランキングに反映するために使います。広告には使いません。"
+        "NSHealthShareUsageDescription": "ランの距離・時間・獲得標高・歩数・心拍・ルートを読み、ランキングに反映するために使います。広告には使いません。",
+        "ITSAppUsesNonExemptEncryption": false
       },
       "entitlements": {
         "com.apple.developer.healthkit": true
