@@ -236,7 +236,7 @@ export function Cap({ children, style }: { children: ReactNode; style?: StylePro
 /* ---------- ウィンドウ ---------- */
 /** ウィンドウとして開く画面（地図の上に重なる）。src/app/_layout.tsx の WINDOW_ROUTES と同じ */
 export const WINDOW_ROUTES = new Set([
-  'feed', 'team', 'ranking', 'missions', 'inbox', 'run', 'soon', 'bonus', 'notifications', 'boss/zukan', 'boss/w/[id]', 'boss/challenge/[id]',
+  'feed', 'team', 'ranking', 'missions', 'inbox', 'run', 'soon', 'bonus', 'notifications', 'boss/zukan', 'boss/w/[id]', 'boss/challenge/[id]', 'settings',
 ]);
 
 const InWindow = createContext(false);

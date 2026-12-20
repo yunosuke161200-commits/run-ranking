@@ -3,8 +3,11 @@ import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { showDialog } from '@/components/dialog';
-import { Card, H2 } from '@/components/ui';
-import { Colors, FontSize, Space } from '@/constants/theme';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { Btn, Cap, GIcon, Win } from '@/components/gui';
+import { Colors } from '@/constants/theme';
+import { COACH_KEY } from '@/features/boss/home-screen';
 import { requestHealthAccess, syncHealth } from '@/features/import/sync';
 import { Avatar } from '@/components/avatar';
 import { loadBlocked, unblockUser } from '@/features/profile/data';
@@ -43,70 +46,73 @@ export default function Settings() {
       },
     ]);
 
+  const coachAgain = async () => {
+    await AsyncStorage.removeItem(COACH_KEY).catch(() => {});
+    router.dismissAll();
+  };
+
   return (
-    <ScrollView style={{ backgroundColor: Colors.background }} contentContainerStyle={styles.content}>
-      <Card style={{ gap: 12 }}>
-        <H2>連携</H2>
+    <Win title="設定" scroll={false}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Cap style={styles.k}>記録の取り込み</Cap>
         <Text style={styles.body}>{source}からランの記録を読み込みます。アプリを開くたびに自動で取り込みます。</Text>
         <Row label={`${source}の許可を確認する`} onPress={() => requestHealthAccess()} />
         <Row label="今すぐ取り込む" onPress={sync} />
         {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-      </Card>
-      <Card style={{ gap: 4 }}>
-        <H2>プロフィール</H2>
+
+        <Cap style={styles.k}>プロフィール</Cap>
         <Row label="ニックネームとアイコンの色を変える" onPress={() => router.push('/welcome')} />
-      </Card>
-      <Card style={{ gap: 4 }}>
-        <H2>ブロックした人</H2>
+        <Row label="ボタンの説明をもう一度見る" onPress={coachAgain} />
+
+        <Cap style={styles.k}>ブロックした人</Cap>
         {blocked.data && blocked.data.length ? (
           blocked.data.map((b) => (
             <View key={b.id} style={styles.blockRow}>
-              <Avatar name={b.name} size={32} colorIndex={b.avatar_color} url={b.avatar_url} />
+              <Avatar name={b.name} size={32} colorIndex={b.avatar_color} url={b.avatar_url} ringWidth={1.5} />
               <Text style={styles.blockName}>{b.name}</Text>
-              <Pressable
+              <Btn
+                sm
+                label="解除"
                 onPress={() =>
                   showDialog(`${b.name}さんのブロックを解除`, 'また記録や応援が見えるようになります。フォローは元に戻らないので、必要ならもう一度フォローしてください。', [
                     { text: 'やめる', style: 'cancel' },
                     { text: '解除する', onPress: () => unblockUser(b.id).then(blocked.reload).catch(() => showDialog('解除できませんでした')) },
                   ])
                 }
-                accessibilityRole="button"
-                style={styles.unblock}>
-                <Text style={styles.unblockText}>解除</Text>
-              </Pressable>
+                style={{ minHeight: 34 }}
+              />
             </View>
           ))
         ) : (
           <Text style={[styles.body, { paddingVertical: 8 }]}>ブロックしている人はいません。相手のページの「…」からブロックできます。</Text>
         )}
-      </Card>
-      <Card style={{ gap: 4 }}>
-        <H2>アカウント</H2>
+
+        <Cap style={styles.k}>アカウント</Cap>
         {!demo ? <Row label="ログアウト" onPress={() => signOut()} /> : null}
         {!demo ? <Row label="退会する" danger onPress={del} /> : <Text style={styles.body}>見本データで表示中です。</Text>}
-      </Card>
-      <Text style={styles.note}>健康データは順位の計算にだけ使い、広告やマーケティングには使いません。</Text>
-    </ScrollView>
+        <Text style={styles.note}>健康データは順位の計算にだけ使い、広告やマーケティングには使いません。</Text>
+      </ScrollView>
+    </Win>
   );
 }
 
 function Row({ label, onPress, danger }: { label: string; onPress: () => void; danger?: boolean }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { backgroundColor: Colors.pressed }]}>
       <Text style={[styles.rowText, danger && { color: Colors.down }]}>{label}</Text>
+      {danger ? null : <GIcon.chev size={16} color={Colors.textSub} />}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: Space.l, gap: Space.l },
-  body: { fontSize: FontSize.small, color: Colors.textSub, lineHeight: 20 },
-  row: { minHeight: 48, justifyContent: 'center', borderTopWidth: 1, borderTopColor: Colors.track },
-  rowText: { fontSize: FontSize.body, fontWeight: '600', color: Colors.text },
-  msg: { fontSize: FontSize.small, color: Colors.brand, fontWeight: '600' },
-  blockRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderTopWidth: 1, borderTopColor: Colors.track },
-  blockName: { flex: 1, fontSize: FontSize.body, fontWeight: '600', color: Colors.text },
-  unblock: { height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, borderColor: Colors.line, justifyContent: 'center' },
-  unblockText: { fontSize: FontSize.small, fontWeight: '700', color: Colors.text },
-  note: { fontSize: FontSize.tiny, color: Colors.textMuted, textAlign: 'center' },
+  content: { padding: 18, paddingBottom: 28 },
+  k: { fontWeight: '700', marginTop: 18, marginBottom: 4 },
+  body: { fontSize: 12, color: Colors.textSub, lineHeight: 18 },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: Colors.rule },
+  rowText: { flex: 1, fontSize: 14, color: Colors.text },
+  msg: { fontSize: 12, color: Colors.text, fontWeight: '700', marginTop: 6 },
+  blockRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderBottomWidth: 1, borderBottomColor: Colors.rule },
+  blockName: { flex: 1, fontSize: 14, fontWeight: '700', color: Colors.text },
+  note: { fontSize: 11, color: Colors.textSub, textAlign: 'center', marginTop: 20 },
 });

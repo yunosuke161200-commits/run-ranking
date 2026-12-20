@@ -93,8 +93,8 @@ const styles = StyleSheet.create({
   appleBtn: { height: 50, width: '100%' },
   btn: { height: 50, minHeight: MinTouch, borderRadius: Radius.button, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Space.s },
   btnDark: { backgroundColor: '#000000' },
-  btnLight: { backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.line },
-  btnText: { fontSize: 17, fontWeight: '500', color: Colors.text },
+  btnLight: { backgroundColor: Colors.card, borderWidth: 1.5, borderColor: Colors.line },
+  btnText: { fontSize: 16, fontWeight: '700', color: Colors.text },
   error: { fontSize: FontSize.small, color: Colors.down, textAlign: 'center' },
   terms: { fontSize: FontSize.tiny, color: Colors.textMuted, textAlign: 'center', lineHeight: 16, marginTop: Space.xs },
 });

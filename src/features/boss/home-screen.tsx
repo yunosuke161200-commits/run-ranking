@@ -23,7 +23,7 @@ import { type BossWindow, bossWindow, fmtClock } from './schedule';
 /** 見本の現在地（二子玉川あたり） */
 const DEMO_ME = { lat: 35.6115, lng: 139.6266 };
 const TOKYO = { lat: 35.675, lng: 139.71, zoom: 0.3 };
-const COACH_KEY = 'home-coach-seen';
+export const COACH_KEY = 'home-coach-seen';
 type LocMode = 'free' | 'center' | 'heading';
 
 const short = (b: BossMaster) => b.name.split('の').pop()!.slice(0, 4);
@@ -86,12 +86,16 @@ export function BossHomeScreen() {
     })().catch(() => {});
   }, []);
 
-  // ボタンの説明は最初の1回だけ
-  useEffect(() => {
-    AsyncStorage.getItem(COACH_KEY)
-      .then((v) => !v && setCoach(true))
-      .catch(() => {});
-  }, []);
+  // ボタンの説明は最初の1回だけ（設定の「もう一度見る」で消されたら、戻ったときにまた出す）
+  const [coachChecked, setCoachChecked] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      AsyncStorage.getItem(COACH_KEY)
+        .then((v) => !v && setCoach(true))
+        .catch(() => {})
+        .finally(() => setCoachChecked(true));
+    }, []),
+  );
   // ログインボーナス：その日はじめて開いたときに1回だけ出す（ボタンの説明が出ているときは、閉じてから）
   const [bonus, setBonus] = useState<LoginBonus | null>(null);
   useEffect(() => {
@@ -100,10 +104,10 @@ export function BossHomeScreen() {
       .catch(() => {});
   }, []);
   useEffect(() => {
-    if (!bonus || coach || !focused) return;
+    if (!bonus || !coachChecked || coach || !focused) return;
     setBonus(null);
     router.push({ pathname: '/bonus', params: { wd: String(bonus.weekday), count: String(bonus.count), days: bonus.days.join(',') } });
-  }, [bonus, coach, focused]);
+  }, [bonus, coachChecked, coach, focused]);
 
   const closeCoach = () => {
     setCoach(false);
