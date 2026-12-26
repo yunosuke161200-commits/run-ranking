@@ -151,6 +151,11 @@ export function StatusScreen() {
               </Text>
               <GIcon.chev size={18} />
             </Pressable>
+            <Pressable onPress={() => router.push('/forge')} accessibilityRole="button" style={s.li}>
+              <GIcon.gear size={22} />
+              <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: Colors.text }}>工房</Text>
+              <GIcon.chev size={18} />
+            </Pressable>
             <Pressable onPress={() => router.push('/boss')} accessibilityRole="button" style={s.li}>
               <GIcon.chart size={22} />
               <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: Colors.text }}>あなたの強さ</Text>
