@@ -66,7 +66,7 @@ function Tree({ weapon, onBack }: { weapon: Weapon; onBack: () => void }) {
       </View>
       <View style={[plate, s.det]}>
         <Text style={s.t}>{sel.icon} {sel.name}</Text>
-        <Text style={s.sub}>ハムリンの剣を ★{BRANCH_STARS} にして、{sel.element}のハムの素材を集めると派生できます。派生しても、ハムリンの剣は残ります。</Text>
+        <Text style={s.sub}>ハムリンの剣を ★{BRANCH_STARS} にして、{sel.element}のハムの素材を集めると派生できます。派生すると、元のハムリンの剣は使われてなくなります。もう1本ほしいときは、ハムリンの剣をまた作ってください（ハムリン系の共通素材はボスを倒すと落ちます）。</Text>
         {sel.costs.map((c) => (
           <View key={c.label} style={s.mat}>
             <Text style={{ fontSize: 13, color: Colors.text }}>{c.label}</Text>
