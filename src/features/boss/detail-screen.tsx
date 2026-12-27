@@ -130,7 +130,7 @@ export function BossDetailScreen({ id }: { id: string }) {
           {perKmMode.toFixed(1)}
           <Text style={styles.note}>　→ 約{Math.ceil(kmToDefeat(hp, perKmMode) * 10) / 10}kmで{mode === 'solo' ? '倒せる' : '残りを削れる'}</Text>
         </Text>
-        {mode === 'solo' ? <Text style={styles.note}>ソロは1回のランで倒しきります。「本気」で倒すとソロ討伐メダルと、★を2回引けます。</Text> : null}
+        {mode === 'solo' ? <Text style={styles.note}>ソロは1回のランで倒しきります。「上級」で倒すとソロ討伐メダルと、★を2回引けます。</Text> : null}
       </Card>
 
       <Card style={{ gap: 8 }}>

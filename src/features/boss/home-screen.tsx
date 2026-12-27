@@ -129,7 +129,8 @@ export function BossHomeScreen() {
 
   const open = useCallback((id: string) => {
     const b = BOSSES.find((x) => x.id === id);
-    if (b) map.current?.centerOn({ lat: b.center.lat - 0.012, lng: b.center.lng }, 0.5);
+    // ボスが窓の上に大きく見えるように寄る（ボスの窓 試作14 と同じ考え）
+    if (b) map.current?.centerOn({ lat: b.center.lat - 0.007, lng: b.center.lng }, 1);
     setSel(id);
     router.push({ pathname: '/boss/w/[id]', params: { id } });
   }, []);
