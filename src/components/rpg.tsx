@@ -35,12 +35,12 @@ const pts = (x: number, y: number, w: number, h: number, c: number) =>
   ].map((p) => p.join(',')).join(' ');
 
 /** 重ねた多角形を、親の大きさいっぱいに描く（中身は children） */
-export function Chamfer({ layers, style, children, pointerEvents }: { layers: Layer[]; style?: StyleProp<ViewStyle>; children?: ReactNode; pointerEvents?: 'none' | 'auto' | 'box-none' }) {
+export function Chamfer({ layers, style, children, pointerEvents, accessibilityLabel }: { layers: Layer[]; style?: StyleProp<ViewStyle>; children?: ReactNode; pointerEvents?: 'none' | 'auto' | 'box-none'; accessibilityLabel?: string }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   // Web ではグラデーションの id がページ全体で共有されるので、部品ごとに変える
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
-    <View style={style} pointerEvents={pointerEvents} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    <View style={style} pointerEvents={pointerEvents} accessibilityLabel={accessibilityLabel} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {size.w > 0 ? (
         <Svg style={[StyleSheet.absoluteFill, { overflow: 'visible' }]} width={size.w} height={size.h} pointerEvents="none">
           <Defs>
@@ -88,11 +88,12 @@ export const TILE: Layer[] = [{ inset: 0, cut: 8, fill: Rpg.tile }];
 export const TILE_ON: Layer[] = [{ inset: 0, cut: 8, fill: { kind: 'linear', x1: 0, y1: 0, x2: 0, y2: 1, stops: [[0, '#FBE3A0'], [0.6, '#DDAA3F'], [1, '#B47F24']] } }];
 
 /** 素材の枠（銅・銀・金） */
-export type Metal = 'copper' | 'silver' | 'gold';
+export type Metal = 'copper' | 'silver' | 'gold' | 'rainbow';
 const METAL: Record<Metal, [string, string, string, string]> = {
   copper: ['#F0B08A', '#B8683C', '#7A3A1C', '#C98058'],
   silver: ['#FFFFFF', '#A9B4C4', '#6C7788', '#C9D2DE'],
   gold: ['#FBE58C', '#D2A02C', '#8A5F10', '#EBC552'],
+  rainbow: ['#ff5d5d', '#ffe95a', '#4fc4f5', '#f56fd0'],
 };
 export const metalLayers = (m: Metal): Layer[] => [
   { inset: 0, cut: 8, fill: { kind: 'linear', x1: 0, y1: 0, x2: 1, y2: 1, stops: [[0, METAL[m][0]], [0.45, METAL[m][1]], [0.7, METAL[m][2]], [1, METAL[m][3]]] } },
