@@ -1,11 +1,11 @@
 import { Camera, type CameraRef, Images, Map, Marker, type StyleSpecification } from '@maplibre/maplibre-react-native';
-import { forwardRef, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
 import mapStyle from './map-style-plain.json';
-import { type BossMapHandle, type BossMapProps, Pin } from './map-pin';
+import { type BossMapHandle, type BossMapProps, Pin, bossScale } from './map-pin';
 
 export type { BossMapHandle, MapPin } from './map-pin';
 
@@ -42,6 +42,8 @@ const toZoom = (z: number) => Math.min(17, Math.max(8, 12 + Math.log2(z / 0.42))
 export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap({ pins, me, selected, onPinPress, home, onUserMove }, ref) {
   const camera = useRef<CameraRef>(null);
   const zoom = useRef(toZoom(home.zoom));
+  /** ボスと主人公の見かけの倍率（ふだん＝1。bossScale のルール） */
+  const [grow, setGrow] = useState(() => bossScale(home.zoom / 0.42));
 
   useImperativeHandle(ref, () => ({
     centerOn: (p, z, animate = true) => {
@@ -72,18 +74,22 @@ export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap(
       }}
       onRegionDidChange={(e) => {
         zoom.current = e.nativeEvent.zoom;
+        const g = Math.round(bossScale(2 ** (e.nativeEvent.zoom - 12)) * 20) / 20;
+        setGrow((old) => (old === g ? old : g));
       }}
       accessibilityLabel="ボスの地図">
       <Images images={MAP_IMAGES} />
       <Camera ref={camera} initialViewState={{ center: [home.lng, home.lat], zoom: toZoom(home.zoom), padding: PADDING }} />
       {me ? (
         <Marker id="me" lngLat={[me.lng, me.lat]} anchor="center">
-          <View style={styles.meDot} accessibilityLabel="あなたの場所" />
+          <View style={[styles.meDot, { transform: [{ scale: grow }] }]} accessibilityLabel="あなたの場所" />
         </Marker>
       ) : null}
       {pins.map((p) => (
         <Marker key={p.id} id={p.id} lngLat={[p.lng, p.lat]} anchor="bottom">
-          <Pin pin={p} selected={selected === p.id} onPress={onPinPress} />
+          <View style={{ transform: [{ scale: grow }], transformOrigin: 'bottom' }}>
+            <Pin pin={p} selected={selected === p.id} onPress={onPinPress} />
+          </View>
         </Marker>
       ))}
     </Map>

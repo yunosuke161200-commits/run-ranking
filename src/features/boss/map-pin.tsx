@@ -5,6 +5,15 @@ import { Colors, Fonts, Line } from '@/constants/theme';
 
 import type { BossPhase } from './schedule';
 
+/**
+ * ボスと主人公の大きさのルール（2026-12-27 決定）。
+ * 地図を寄せると大きく、引くと小さくなるが、変化はゆるく（地図の拡大率の平方根）、上限 約2倍・下限 約0.6倍で止める。
+ * rel＝ふだんの拡大率を 1 としたときの、地図の拡大率。返り値＝ふだんを 1 としたボスの見かけの大きさ。
+ */
+export const BOSS_SCALE_MIN = 0.6;
+export const BOSS_SCALE_MAX = 2;
+export const bossScale = (rel: number) => Math.min(BOSS_SCALE_MAX, Math.max(BOSS_SCALE_MIN, Math.sqrt(rel)));
+
 export type MapPin = {
   id: string;
   lat: number;
