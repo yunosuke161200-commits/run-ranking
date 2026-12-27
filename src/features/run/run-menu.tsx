@@ -75,7 +75,8 @@ const s = StyleSheet.create({
   x: { position: 'absolute', right: -4, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   rule: { height: 2, marginHorizontal: 16, marginTop: -8, backgroundColor: '#E2B550', opacity: 0.85 },
   card: { height: 172, overflow: 'hidden', borderRadius: 2 },
-  pic: { position: 'absolute', right: 2, top: 2, bottom: 2, aspectRatio: 480 / 340, borderRadius: 6 },
+  // 大きさは数字で指定する（上下の位置と縦横比だけだと、iPhone では幅が0になって絵が出なかった）
+  pic: { position: 'absolute', right: 2, top: 2, height: 168, width: Math.round((168 * 480) / 340), borderRadius: 6 },
   text: { position: 'absolute', left: 18, top: 0, bottom: 0, justifyContent: 'center' },
   name: { ...headFont, fontSize: 22, lineHeight: 28, color: '#FFF6E2', textShadowColor: CARD_BG, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 5 },
   sub: { fontSize: 13, fontWeight: '700', lineHeight: 18, color: '#E6D6B8', textShadowColor: CARD_BG, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 5 },
