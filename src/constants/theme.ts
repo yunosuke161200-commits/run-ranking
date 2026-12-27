@@ -65,5 +65,7 @@ export const FontSize = { hero: 34, h1: 28, h2: 20, h3: 17, body: 15, small: 13,
 export const MinTouch = 48;
 
 /** 数字は欧文の書体（Figtree）で。日本語はシステムの書体（ヒラギノ）のまま */
-export const Fonts = { num: 'Figtree_700Bold', numMedium: 'Figtree_600SemiBold' } as const;
+export const Fonts = { num: 'Figtree_700Bold', numMedium: 'Figtree_600SemiBold', head: 'RocknRollOne_400Regular' } as const;
+/** 見出し・ボス名・演出の文字は RocknRoll One（1種類の太さしかないので fontWeight は付けない） */
+export const headFont = { fontFamily: Fonts.head, fontWeight: 'normal' as const };
 export const tabular = { fontVariant: ['tabular-nums'] as const, fontFamily: Fonts.num };

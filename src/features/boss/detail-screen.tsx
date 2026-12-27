@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Card, EmptyCard, H2, PrimaryButton, ProgressBar, Segmented } from '@/components/ui';
-import { Colors, FontSize, Space, tabular } from '@/constants/theme';
+import { Colors, FontSize, Space, tabular, headFont } from '@/constants/theme';
 import { useAsync } from '@/lib/use-async';
 
 import { challengeErrorText, loadBossDetail, spendMapPieces, startChallenge, upgradeItem } from './data';
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   content: { padding: Space.l, paddingBottom: Space.xxl, gap: Space.l },
   head: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   sub: { fontSize: FontSize.small, color: Colors.textMuted, fontWeight: '700' },
-  name: { fontSize: FontSize.h1, fontWeight: '900', color: Colors.text },
+  name: { ...headFont, fontSize: FontSize.h1, color: Colors.text },
   blurb: { fontSize: FontSize.body, color: Colors.textSub, lineHeight: 22 },
   chips: { flexDirection: 'row', gap: 8 },
   chip: { flex: 1, borderWidth: 1.5, borderColor: Colors.line, borderRadius: 12, paddingVertical: 10, alignItems: 'center', gap: 2, backgroundColor: Colors.card },

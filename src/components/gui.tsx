@@ -8,7 +8,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type Tex
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { Colors, Fonts, Line } from '@/constants/theme';
+import { Colors, Fonts, Line, headFont } from '@/constants/theme';
 
 /* ---------- アイコン（線 2pt、モックと同じ形） ---------- */
 type IP = { size?: number; color?: string; strokeWidth?: number };
@@ -358,7 +358,7 @@ export const g = StyleSheet.create({
   cap: { fontSize: 11, color: Colors.textSub, fontWeight: '500', letterSpacing: 0.4 },
   win: { position: 'absolute', left: 12, right: 12, backgroundColor: Colors.window, borderWidth: Line, borderColor: Colors.line, borderRadius: 20, overflow: 'hidden' },
   wh: { flexDirection: 'row', alignItems: 'center', minHeight: 58, paddingLeft: 8, paddingRight: 10, borderBottomWidth: 1, borderColor: Colors.rule },
-  wt: { fontSize: 16, fontWeight: '700', color: Colors.text, flexShrink: 1 },
+  wt: { ...headFont, fontSize: 16, color: Colors.text, flexShrink: 1 },
   bk: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingHorizontal: 6 },
   body: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18 },
   foot: { borderTopWidth: 1, borderColor: Colors.rule, backgroundColor: '#fff', paddingHorizontal: 18, paddingVertical: 12 },

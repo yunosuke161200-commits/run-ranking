@@ -5,7 +5,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { Colors, FontSize, MinTouch, Radius, Space } from '@/constants/theme';
+import { Colors, FontSize, MinTouch, Radius, Space, headFont } from '@/constants/theme';
 import { signInWithApple, signInWithBrowser } from '@/lib/auth';
 
 function GoogleMark() {
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background, paddingHorizontal: Space.xl },
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Space.l },
   icon: { width: 96, height: 96, borderRadius: 22 },
-  title: { fontSize: FontSize.h1, fontWeight: '800', color: Colors.text, letterSpacing: 0.5 },
+  title: { ...headFont, fontSize: FontSize.h1, color: Colors.text, letterSpacing: 0.5 },
   lead: { fontSize: FontSize.body, color: Colors.textSub, textAlign: 'center', lineHeight: 24 },
   actions: { gap: Space.m, paddingBottom: Space.xl },
   appleBtn: { height: 50, width: '100%' },

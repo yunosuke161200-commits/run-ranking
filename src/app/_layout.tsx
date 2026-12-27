@@ -1,5 +1,6 @@
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
+import { RocknRollOne_400Regular } from '@expo-google-fonts/rocknroll-one/400Regular';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -38,7 +39,7 @@ export default function RootLayout() {
 
 function RootStack() {
   const { session, demo } = useAuth();
-  const [fontsLoaded, fontError] = useFonts({ Figtree_600SemiBold, Figtree_700Bold });
+  const [fontsLoaded, fontError] = useFonts({ Figtree_600SemiBold, Figtree_700Bold, RocknRollOne_400Regular });
   const ready = session !== undefined && (fontsLoaded || !!fontError);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();

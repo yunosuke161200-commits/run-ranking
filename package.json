@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/figtree": "^0.4.1",
+    "@expo-google-fonts/rocknroll-one": "^0.4.2",
     "@expo/ui": "~58.1.2",
     "@kingstinct/react-native-healthkit": "^16.2.0",
     "@maplibre/maplibre-react-native": "^11.5.2",
