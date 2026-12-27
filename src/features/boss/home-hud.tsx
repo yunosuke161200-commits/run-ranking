@@ -29,18 +29,35 @@ export function Emblem({ name, size, color = C.goldLight }: { name: EmblemName; 
   return <SvgXml xml={EMBLEM[name]} width={size} height={size} color={color} />;
 }
 
+/**
+ * 親いっぱいに敷くSVG。iPhone では width/height を "100%" にすると一部しか塗られないことがあったので、
+ * 大きさを測ってから数字で描く。
+ */
+function Fill({ children, color }: { children: ReactNode; color?: string }) {
+  const [sz, setSz] = useState<{ w: number; h: number } | null>(null);
+  return (
+    <View style={[StyleSheet.absoluteFill, color ? { backgroundColor: color } : null]} pointerEvents="none" onLayout={(e) => setSz({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {sz && sz.w > 0 ? (
+        <Svg width={sz.w} height={sz.h} viewBox="0 0 100 100" preserveAspectRatio="none">
+          {children}
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
+
 /** 帯の面（上が明るく下が暗いこげ茶） */
 function BandFill({ id }: { id: string }) {
   return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
+    <Fill color={C.band}>
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={C.bandTop} />
           <Stop offset="1" stopColor={C.bandBot} />
         </LinearGradient>
       </Defs>
-      <Rect width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
+      <Rect x={0} y={0} width={100} height={100} fill={`url(#${id})`} />
+    </Fill>
   );
 }
 
@@ -67,14 +84,14 @@ function LevelPlate({ level }: { level: number | null }) {
   const t = TIER[tierOf(level ?? 1)];
   return (
     <View style={s.lv} pointerEvents="none">
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+      <Fill color={t.stops[1]}>
         <Defs>
           <LinearGradient id="lvg" x1="0" y1="0" x2={t.dir === 'h' ? '1' : '0'} y2={t.dir === 'h' ? '0' : '1'}>
             {t.stops.map((c, i) => <Stop key={i} offset={i / (t.stops.length - 1)} stopColor={c} />)}
           </LinearGradient>
         </Defs>
-        <Rect width="100%" height="100%" rx={3} fill="url(#lvg)" />
-      </Svg>
+        <Rect x={0} y={0} width={100} height={100} fill="url(#lvg)" />
+      </Fill>
       <Text style={[s.lvT, { color: t.text }, t.text === '#fff' ? s.lvShadowDark : s.lvShadowLight]}>{level ?? '–'}</Text>
     </View>
   );
@@ -89,7 +106,7 @@ export function TopBand({ insetTop, name, level, coins, exp, onMe }: { insetTop:
         <Pressable onPress={onMe} accessibilityRole="button" accessibilityLabel={`ステータス ${name} レベル${level ?? ''}`} hitSlop={8} style={({ pressed }) => [s.face, pressed && { transform: [{ translateY: 1 }] }]}>
           <Image source={require('@/assets/images/rpg/face-h1.webp')} style={s.faceImg} contentFit="cover" contentPosition="top" />
           <View style={s.faceFrame} pointerEvents="none">
-            <SvgXml xml={EMBLEM.frame} width="100%" height="100%" />
+            <SvgXml xml={EMBLEM.frame} width={64} height={64} />
           </View>
           <LevelPlate level={level} />
         </Pressable>
@@ -102,7 +119,7 @@ export function TopBand({ insetTop, name, level, coins, exp, onMe }: { insetTop:
             <View style={s.xpRing}>
               <View style={s.xpBar}>
                 <View style={[s.xpFill, { width: `${Math.round(Math.min(1, Math.max(0, exp)) * 100)}%` }]}>
-                  <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+                  <Fill color="#86B03C">
                     <Defs>
                       <LinearGradient id="xpg" x1="0" y1="0" x2="0" y2="1">
                         <Stop offset="0" stopColor="#C4E07A" />
@@ -110,8 +127,8 @@ export function TopBand({ insetTop, name, level, coins, exp, onMe }: { insetTop:
                         <Stop offset="1" stopColor="#5F8628" />
                       </LinearGradient>
                     </Defs>
-                    <Rect width="100%" height="100%" fill="url(#xpg)" />
-                  </Svg>
+                    <Rect x={0} y={0} width={100} height={100} fill="url(#xpg)" />
+                  </Fill>
                 </View>
               </View>
             </View>
@@ -139,9 +156,9 @@ export function NoticeCards({ items, style }: { items: Notice[]; style?: StylePr
       <ScrollView horizontal pagingEnabled={false} snapToInterval={W + 10} decelerationRate="fast" showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onEnd} contentContainerStyle={{ gap: 10 }}>
         {items.map((n) => (
           <Pressable key={n.key} onPress={n.onPress} accessibilityRole="button" accessibilityLabel={n.label} style={({ pressed }) => [s.card, { width: W, backgroundColor: n.color }, pressed && { opacity: 0.85 }]}>
-            <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
+            <Fill>
               <Defs>
-                <RadialGradient id={`ng${n.key}`} cx="38" cy="36" r="62" gradientUnits="userSpaceOnUse">
+                <RadialGradient id={`ng${n.key}`} cx="0.17" cy="0.6" rx="0.28" ry="1">
                   <Stop offset="0" stopColor="#fff" stopOpacity={0.35} />
                   <Stop offset="1" stopColor="#fff" stopOpacity={0} />
                 </RadialGradient>
@@ -150,9 +167,9 @@ export function NoticeCards({ items, style }: { items: Notice[]; style?: StylePr
                   <Stop offset="1" stopColor="#000" stopOpacity={0.22} />
                 </LinearGradient>
               </Defs>
-              <Rect width="100%" height="100%" fill={`url(#ng${n.key})`} />
-              <Rect width="100%" height="100%" fill={`url(#nd${n.key})`} />
-            </Svg>
+              <Rect x={0} y={0} width={100} height={100} fill={`url(#ng${n.key})`} />
+              <Rect x={0} y={0} width={100} height={100} fill={`url(#nd${n.key})`} />
+            </Fill>
             <View style={s.cardPic}>
               <Emblem name={n.icon} size={50} />
             </View>
@@ -241,21 +258,21 @@ export function BottomNav({ insetBottom, left, right, onRun }: { insetBottom: nu
     </Pressable>
   );
   return (
-    <View style={[s.nav, { paddingBottom: Math.max(insetBottom, 15) }]}>
+    <View style={[s.nav, { paddingBottom: navPad(insetBottom) }]}>
       <BandFill id="navband" />
       {left.map(item)}
       <Pressable onPress={onRun} accessibilityRole="button" accessibilityLabel="走る" style={({ pressed }) => [s.runOuter, pressed && { transform: [{ translateY: 2 }] }]}>
         <View style={s.runGold}>
           <View style={s.run}>
-            <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+            <Fill color="#4E3D33">
               <Defs>
                 <RadialGradient id="rung" cx="50%" cy="35%" r="65%">
                   <Stop offset="0" stopColor="#6E5747" />
                   <Stop offset="1" stopColor="#3A2D25" />
                 </RadialGradient>
               </Defs>
-              <Rect width="100%" height="100%" fill="url(#rung)" />
-            </Svg>
+              <Rect x={0} y={0} width={100} height={100} fill="url(#rung)" />
+            </Fill>
             <View style={s.runRing} pointerEvents="none" />
             <View style={{ zIndex: 1 }}>
               <Emblem name="boot" size={80} />
@@ -268,8 +285,10 @@ export function BottomNav({ insetBottom, left, right, onRun }: { insetBottom: nu
   );
 }
 
+/** 下の帯の下の余白。iPhone の下の黒い棒に少しかかってよいので、できるだけ下に寄せる */
+const navPad = (insetBottom: number) => Math.max(insetBottom - 22, 6);
 /** 下の帯の高さ（走るのメダルのはみ出しは含まない） */
-export const navHeight = (insetBottom: number) => 7 + 74 + Math.max(insetBottom, 15) + 3;
+export const navHeight = (insetBottom: number) => 7 + 74 + navPad(insetBottom) + 3;
 /** 上の帯の高さ */
 export const topHeight = (insetTop: number) => insetTop + 62 + 3;
 
