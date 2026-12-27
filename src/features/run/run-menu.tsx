@@ -15,7 +15,7 @@ const CARD: Layer[] = [
   { inset: 2, cut: 8, fill: CARD_BG },
 ];
 /** 文字の側を暗くして、絵へつなぐ */
-const FADE: Layer[] = [{ inset: 2, cut: 8, fill: { kind: 'linear', x1: 0, y1: 0, x2: 1, y2: 0, stops: [[0, CARD_BG], [0.31, CARD_BG], [0.62, '#33271F00'], [1, '#33271F00']] } }];
+const FADE: Layer[] = [{ inset: 2, cut: 8, fill: { kind: 'linear', x1: 0, y1: 0, x2: 1, y2: 0, stops: [[0, CARD_BG, 1], [0.31, CARD_BG, 1], [0.62, CARD_BG, 0], [1, CARD_BG, 0]] } }];
 
 const OPTIONS = [
   { key: 'free', name: 'フリーラン', sub: '好きな道を走る', img: require('@/assets/images/rpg/run-free.jpg'), what: 'アプリでのランの計測' },

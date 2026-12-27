@@ -22,8 +22,10 @@ export const Rpg = {
 
 /* ---------- 角を切った多角形 ---------- */
 type Grad =
-  | { kind: 'linear'; x1: number; y1: number; x2: number; y2: number; stops: [number, string][] }
-  | { kind: 'radial'; cx: number; cy: number; rx: number; ry: number; stops: [number, string][] };
+  | { kind: 'linear'; x1: number; y1: number; x2: number; y2: number; stops: Stop_[] }
+  | { kind: 'radial'; cx: number; cy: number; rx: number; ry: number; stops: Stop_[] };
+/** [位置, 色, 不透明度]。透明は色の #RRGGBBAA ではなく不透明度で書く（iPhone では #RRGGBBAA の透明が効かない） */
+type Stop_ = [number, string] | [number, string, number];
 export type Layer = { inset: number; cut: number; fill: string | Grad; dy?: number; opacity?: number };
 
 const pts = (x: number, y: number, w: number, h: number, c: number) =>
@@ -45,11 +47,11 @@ export function Chamfer({ layers, style, children, pointerEvents }: { layers: La
             {layers.map((l, i) =>
               typeof l.fill === 'string' ? null : l.fill.kind === 'linear' ? (
                 <LinearGradient key={i} id={`${uid}g${i}`} x1={l.fill.x1} y1={l.fill.y1} x2={l.fill.x2} y2={l.fill.y2}>
-                  {l.fill.stops.map(([o, c]) => <Stop key={o} offset={o} stopColor={c} />)}
+                  {l.fill.stops.map(([o, c, a]) => <Stop key={o} offset={o} stopColor={c} stopOpacity={a ?? 1} />)}
                 </LinearGradient>
               ) : (
                 <RadialGradient key={i} id={`${uid}g${i}`} cx={l.fill.cx} cy={l.fill.cy} rx={l.fill.rx} ry={l.fill.ry} fx={l.fill.cx} fy={l.fill.cy}>
-                  {l.fill.stops.map(([o, c]) => <Stop key={o} offset={o} stopColor={c} />)}
+                  {l.fill.stops.map(([o, c, a]) => <Stop key={o} offset={o} stopColor={c} stopOpacity={a ?? 1} />)}
                 </RadialGradient>
               ),
             )}
