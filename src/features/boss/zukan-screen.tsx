@@ -19,6 +19,20 @@ export function ZukanScreen() {
   const got = data.list.filter((x) => x.defeats > 0).length;
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      <View style={styles.proto}>
+        <Text style={styles.protoT}>試作の画面（仮）</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {[
+            { t: '城レイドの窓', go: () => router.push({ pathname: '/boss/castle/[id]', params: { id: 'futako' } }) },
+            { t: '討伐中の画面', go: () => router.push('/boss/hunt') },
+            { t: 'ボスと武器', go: () => router.push('/boss/lore') },
+          ].map((x) => (
+            <Pressable key={x.t} onPress={x.go} accessibilityRole="button" style={styles.protoBtn}>
+              <Text style={styles.protoBtnT}>{x.t}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
       <Text style={styles.lead}>
         <Text style={[styles.count, tabular]}>{got}</Text> / {BOSSES.length} 体を倒しました
       </Text>
@@ -57,6 +71,10 @@ export function ZukanScreen() {
 }
 
 const styles = StyleSheet.create({
+  proto: { backgroundColor: Colors.card, borderRadius: 14, padding: 12, gap: 8, borderWidth: 1.5, borderColor: Colors.line },
+  protoT: { fontSize: FontSize.small, fontWeight: '800', color: Colors.textMuted },
+  protoBtn: { borderWidth: 1.5, borderColor: Colors.text, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  protoBtnT: { fontSize: FontSize.small, fontWeight: '800', color: Colors.text },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Space.l },
   content: { padding: Space.l, paddingBottom: Space.xxl, gap: Space.m },
   lead: { fontSize: FontSize.h3, color: Colors.text, fontWeight: '800' },
