@@ -56,10 +56,10 @@ export function BossWindowScreen({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
-  // 地図が寄るのを少し待ってから、下から出す
+  // 押したらすぐ、下からサッと出す（待ちや跳ね返りを入れると、もっさり見える）
   const rise = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(rise, { toValue: 1, duration: 340, delay: 320, easing: Easing.bezier(0.2, 0.9, 0.3, 1.06), useNativeDriver: true }).start();
+    Animated.timing(rise, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [rise]);
   const close = () => router.back();
 
@@ -111,7 +111,7 @@ export function BossWindowScreen({ id }: { id: string }) {
       <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="閉じる" />
       {chrome}
       <Animated.View
-        style={[s.win, { bottom: insets.bottom + 24, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [560, 0] }) }] }]}
+        style={[s.win, { bottom: insets.bottom + 24, opacity: rise, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [80, 0] }) }] }]}
         accessibilityLabel={b.name}>
         <Chamfer layers={FRAME} style={s.box}>
           <Text style={s.name} numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header">
@@ -145,7 +145,7 @@ export function BossWindowScreen({ id }: { id: string }) {
           </View>
 
           {!data ? (
-            error ? <Text style={[s.subText, { textAlign: 'center', marginVertical: 30 }]}>読み込めませんでした。閉じてもう一度開いてください。</Text> : <ActivityIndicator color={Rpg.gold} style={{ marginVertical: 60 }} />
+            error ? <Text style={[s.subText, { textAlign: 'center', marginVertical: 30 }]}>読み込めませんでした。閉じてもう一度開いてください。</Text> : <View style={s.loading}><ActivityIndicator color={Rpg.gold} /></View>
           ) : (
             <>
               <View style={s.lv} accessibilityRole="radiogroup">
@@ -211,5 +211,7 @@ const s = StyleSheet.create({
   lvHp: { fontFamily: Fonts.num, fontSize: 13, opacity: 0.8 },
   rw: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 12 },
   drop: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
+  /** 読み込み中も、読み終わったときと同じ高さにして、窓が伸び縮みしないようにする（札84＋素材52＋ボタン62＋すき間13×2） */
+  loading: { height: 224, alignItems: 'center', justifyContent: 'center' },
   warn: { fontSize: 13, fontWeight: '700', color: '#FF8A6E', textAlign: 'center' },
 });
