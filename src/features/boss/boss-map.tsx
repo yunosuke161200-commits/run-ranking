@@ -39,7 +39,7 @@ const toZoom = (z: number) => Math.min(17, Math.max(8, 12 + Math.log2(z / 0.42))
  * ボスの地図（MapLibre）。ボスのピンと自分の位置を地図の上に置く。
  * Web版の試作は boss-map.web.tsx（仮の絵）を使う。
  */
-export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap({ pins, me, selected, onPinPress, home, onUserMove }, ref) {
+export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap({ pins, me, selected, onPinPress, home, onUserMove, attributionBottom = 4 }, ref) {
   const camera = useRef<CameraRef>(null);
   const zoom = useRef(toZoom(home.zoom));
   /** ボスと主人公の見かけの倍率（ふだん＝1。bossScale のルール） */
@@ -68,7 +68,7 @@ export const BossMap = forwardRef<BossMapHandle, BossMapProps>(function BossMap(
       compass={false}
       touchRotate
       touchPitch
-      attributionPosition={{ bottom: 4, left: 8 }}
+      attributionPosition={{ bottom: attributionBottom, left: 8 }}
       onRegionWillChange={(e) => {
         if (e.nativeEvent.userInteraction) onUserMove?.();
       }}
