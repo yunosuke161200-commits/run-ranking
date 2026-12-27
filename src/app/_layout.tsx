@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DialogHost } from '@/components/dialog';
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import '@/features/run/tracker'; // 画面を消している間の計測タスクを、起動時に登録する
 
 /** ウィンドウで開く画面（src/components/gui.tsx の WINDOW_ROUTES と同じ並び） */
 const WINDOWS = ['feed', 'team', 'ranking', 'missions', 'inbox', 'run', 'soon', 'bonus', 'gear', 'title', 'notifications', 'boss/zukan', 'boss/w/[id]', 'boss/challenge/[id]', 'settings'] as const;

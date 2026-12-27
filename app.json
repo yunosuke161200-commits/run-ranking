@@ -77,7 +77,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "ご当地ボスに挑むとき、名所のコースの近くにいるかを確かめるために使います。"
+          "locationWhenInUsePermission": "ご当地ボスに挑むとき、名所のコースの近くにいるかを確かめるために使います。ボス戦の計測中は、画面を消している間もコースを記録します。",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       "@maplibre/maplibre-react-native"

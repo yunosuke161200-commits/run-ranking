@@ -28,6 +28,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-task-manager": "~58.0.17",
     "expo-updates": "~58.0.23",
     "expo-web-browser": "~58.1.0",
     "react": "19.3.0",
@@ -53,7 +54,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --experimental-strip-types --test src/features/boss/engine.test.ts src/features/boss/schedule.test.ts src/features/team/contribution.test.ts"
+    "test": "node --experimental-strip-types --test src/features/boss/engine.test.ts src/features/boss/schedule.test.ts src/features/team/contribution.test.ts src/features/run/tracker.test.ts"
   },
   "private": true
 }
