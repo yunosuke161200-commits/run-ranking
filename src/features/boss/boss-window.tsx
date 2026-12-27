@@ -15,7 +15,7 @@ import { bossWindow } from './schedule';
 
 const STRENGTHS: Strength[] = ['yururi', 'futsuu', 'honki'];
 
-/** 落とす素材（仮：試作14と同じ4つ。素材の仕組みができたらボスごとに差し替える） */
+/** 落とす素材（仮：試作14と同じ4つ。名前も仮。素材の仕組みができたらボスごとに差し替える） */
 const DROPS: { src: number; metal: Metal; label: string }[] = [
   { src: require('@/assets/images/rpg/mat-shell.png'), metal: 'copper', label: '貝がら' },
   { src: require('@/assets/images/rpg/mat-ma.png'), metal: 'silver', label: '魔石' },
@@ -55,6 +55,15 @@ export function BossWindowScreen({ id }: { id: string }) {
   const [pick, setPick] = useState<Strength>('futsuu');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  // 素材の名前の吹き出し。タップで2秒、長押しは指を離すまで
+  const [tip, setTip] = useState<{ label: string; hold: boolean } | null>(null);
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showTip = (label: string, ms: number) => {
+    if (tipTimer.current) clearTimeout(tipTimer.current);
+    setTip({ label, hold: ms === 0 });
+    if (ms > 0) tipTimer.current = setTimeout(() => setTip(null), ms);
+  };
+  useEffect(() => () => { if (tipTimer.current) clearTimeout(tipTimer.current); }, []);
 
   // 押したらすぐ、下からサッと出す（待ちや跳ね返りを入れると、もっさり見える）
   const rise = useRef(new Animated.Value(0)).current;
@@ -170,9 +179,25 @@ export function BossWindowScreen({ id }: { id: string }) {
               <View style={s.rw} accessibilityLabel={`落とすもの ${DROPS.map((d) => d.label).join('、')}`}>
                 <RpgIcon name="chest" size={42} />
                 {DROPS.map((d) => (
-                  <Chamfer key={d.label} layers={metalLayers(d.metal)} style={s.drop}>
-                    <Image source={d.src} style={{ width: 40, height: 40 }} contentFit="contain" />
-                  </Chamfer>
+                  <Pressable
+                    key={d.label}
+                    onPress={() => showTip(d.label, 2000)}
+                    onLongPress={() => showTip(d.label, 0)}
+                    onPressOut={() => tip?.hold && setTip(null)}
+                    delayLongPress={300}
+                    accessibilityRole="button"
+                    accessibilityLabel={d.label}>
+                    {tip?.label === d.label ? (
+                      <View style={s.tipWrap} pointerEvents="none">
+                        <View style={s.tip}>
+                          <Text style={s.tipText} numberOfLines={1}>{d.label}</Text>
+                        </View>
+                      </View>
+                    ) : null}
+                    <Chamfer layers={metalLayers(d.metal)} style={s.drop}>
+                      <Image source={d.src} style={{ width: 40, height: 40 }} contentFit="contain" />
+                    </Chamfer>
+                  </Pressable>
                 ))}
               </View>
 
@@ -213,5 +238,8 @@ const s = StyleSheet.create({
   drop: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   /** 読み込み中も、読み終わったときと同じ高さにして、窓が伸び縮みしないようにする（札84＋素材52＋ボタン62＋すき間13×2） */
   loading: { height: 224, alignItems: 'center', justifyContent: 'center' },
+  tipWrap: { position: 'absolute', bottom: 60, left: -40, right: -40, alignItems: 'center', zIndex: 5 },
+  tip: { backgroundColor: Rpg.ink, borderWidth: 1.5, borderColor: Rpg.gold, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 5, minWidth: 64, alignItems: 'center' },
+  tipText: { fontSize: 13, fontWeight: '700', color: Rpg.text },
   warn: { fontSize: 13, fontWeight: '700', color: '#FF8A6E', textAlign: 'center' },
 });
