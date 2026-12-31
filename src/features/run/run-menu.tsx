@@ -5,6 +5,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chamfer, FRAME, type Layer } from '@/components/rpg';
+import { useIsAppAdmin } from '@/lib/app-admin';
 import { headFont } from '@/constants/theme';
 import { Emblem } from '@/features/boss/home-hud';
 
@@ -18,7 +19,7 @@ const CARD: Layer[] = [
 const FADE: Layer[] = [{ inset: 2, cut: 8, fill: { kind: 'linear', x1: 0, y1: 0, x2: 1, y2: 0, stops: [[0, CARD_BG, 1], [0.31, CARD_BG, 1], [0.62, CARD_BG, 0], [1, CARD_BG, 0]] } }];
 
 const OPTIONS = [
-  { key: 'free', name: 'フリーラン', sub: '好きな道を走る（いまは見本）', img: require('@/assets/images/rpg/run-free.jpg'), what: 'アプリでのランの計測' },
+  { key: 'free', name: 'フリーラン', sub: '好きな道を走る（ボスは見本）', img: require('@/assets/images/rpg/run-free.jpg'), what: 'アプリでのランの計測' },
   { key: 'route', name: 'コースを走る', sub: '保存したコースを走る', img: require('@/assets/images/rpg/run-route.jpg'), what: 'コースのストック' },
   { key: 'draw', name: 'コースを作る', sub: '地図に線を引く', img: require('@/assets/images/rpg/run-draw.jpg'), what: 'コースづくり' },
 ] as const;
@@ -29,6 +30,7 @@ const OPTIONS = [
  */
 export function RunMenu() {
   const insets = useSafeAreaInsets();
+  const admin = useIsAppAdmin();
   const soon = (title: string, what: string) => router.push({ pathname: '/soon', params: { title, what } });
   const rise = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -61,6 +63,11 @@ export function RunMenu() {
               )}
             </Pressable>
           ))}
+          {admin ? (
+            <Pressable onPress={() => router.replace('/play?sim=1')} accessibilityRole="button" accessibilityLabel="動かずに試す（確認用）" hitSlop={8}>
+              <Text style={s.sim}>動かずに試す（確認用・記録は残りません）</Text>
+            </Pressable>
+          ) : null}
         </Chamfer>
       </Animated.View>
     </View>
@@ -74,6 +81,7 @@ const s = StyleSheet.create({
   title: { ...headFont, fontSize: 26, color: '#fff', textShadowColor: '#000', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
   x: { position: 'absolute', right: -4, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   rule: { height: 2, marginHorizontal: 16, marginTop: -8, backgroundColor: '#E2B550', opacity: 0.85 },
+  sim: { textAlign: 'center', fontSize: 12, fontWeight: '700', color: '#BFAE8E', textDecorationLine: 'underline', paddingVertical: 2 },
   card: { height: 172, overflow: 'hidden', borderRadius: 2 },
   // 大きさは数字で指定する（上下の位置と縦横比だけだと、iPhone では幅が0になって絵が出なかった）
   pic: { position: 'absolute', right: 2, top: 2, height: 168, width: Math.round((168 * 480) / 340), borderRadius: 6 },
