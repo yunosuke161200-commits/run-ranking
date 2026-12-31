@@ -18,7 +18,7 @@ const CARD: Layer[] = [
 const FADE: Layer[] = [{ inset: 2, cut: 8, fill: { kind: 'linear', x1: 0, y1: 0, x2: 1, y2: 0, stops: [[0, CARD_BG, 1], [0.31, CARD_BG, 1], [0.62, CARD_BG, 0], [1, CARD_BG, 0]] } }];
 
 const OPTIONS = [
-  { key: 'free', name: 'フリーラン', sub: '好きな道を走る（いまは見本）', img: require('@/assets/images/rpg/run-free.jpg'), what: 'アプリでのランの計測' },
+  { key: 'free', name: 'フリーラン', sub: '好きな道を走る（ボスは見本）', img: require('@/assets/images/rpg/run-free.jpg'), what: 'アプリでのランの計測' },
   { key: 'route', name: 'コースを走る', sub: '保存したコースを走る', img: require('@/assets/images/rpg/run-route.jpg'), what: 'コースのストック' },
   { key: 'draw', name: 'コースを作る', sub: '地図に線を引く', img: require('@/assets/images/rpg/run-draw.jpg'), what: 'コースづくり' },
 ] as const;

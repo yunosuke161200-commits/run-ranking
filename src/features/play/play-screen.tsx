@@ -4,7 +4,8 @@
  * 一時停止は窓を出さず、画面が暗く沈んで「一時停止」と 再開／終了（長押し）だけが出る。
  * 1kmごとの演出、コースから外れたとき・GPSが切れたときの札もここ。
  *
- * いまは「見本」：計測の部品（PR 25）がまだ入っていないので、距離とHPは決まった流れで進む。
+ * 距離はスマホのGPS計測（features/run/tracker）から読み、走った分がそのままボスへのダメージになる（damage.ts）。
+ * ボスはまだ見本（ミズハム）で、結果はどこにも保存しない。コース判定がないので、コースから外れた札は出さない。
  * 地図も3Dの地図ができるまでは試作の絵を敷いている。
  */
 import { Image } from 'expo-image';
@@ -14,12 +15,19 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chamfer, GoldButton, type Layer, Rpg } from '@/components/rpg';
+import { clearSession, distanceM, isTracking, loadSession, startTracking, stopTracking } from '@/features/run/tracker';
 import { Fonts, headFont } from '@/constants/theme';
 import { Emblem } from '@/features/boss/home-hud';
 
 import { DefeatView } from './defeat-view';
+import { damageFromMeters, remainingHp } from './damage';
 
-const BOSS = { name: 'ミズハム', stars: 3, hpMax: 1000 };
+/** 見本のボス。HPは「ふつう」の目安（10km分＝100）。 */
+const BOSS = { name: 'ミズハム', stars: 3, hpMax: 100 };
+/** 自由に走る間の計測の名前（ボス戦の挑戦IDの代わり） */
+const SESSION_PREFIX = 'free-';
+/** この秒数 位置が届かなければ「GPSをさがしています」を出す */
+const GPS_LOST_SEC = 15;
 
 /** 黒と金の板（窓より角の切りが小さい） */
 const PLATE: Layer[] = [
@@ -37,14 +45,6 @@ const WARN: Layer[] = [
 const pad = (n: number) => String(Math.floor(n)).padStart(2, '0');
 const clock = (sec: number) => (sec >= 3600 ? `${Math.floor(sec / 3600)}:${pad((sec % 3600) / 60)}:${pad(sec % 60)}` : `${pad(sec / 60)}:${pad(sec % 60)}`);
 const pace = (secPerKm: number) => `${Math.floor(secPerKm / 60)}'${pad(secPerKm % 60)}"`;
-
-/* ---------- 見本の流れ（計測の部品が入ったら差し替える） ---------- */
-const START_KM = 4.8;
-const START_SEC = 28 * 60 + 5;
-const STEP_KM = 0.01;
-const STEP_SEC = 3.4;
-const DEFEAT_KM = 5.3;
-const START_HP = 590;
 
 /** 主人公の走る絵（16コマを横に並べた絵を、1コマずつずらして見せる） */
 function Hero({ size, paused }: { size: number; paused: boolean }) {
@@ -124,48 +124,108 @@ export function PlayScreen() {
   const insets = useSafeAreaInsets();
   // ?legend=1 で虹の演出を必ず出す（見本の確認用）
   const { legend } = useLocalSearchParams<{ legend?: string }>();
-  const [km, setKm] = useState(START_KM);
-  const [sec, setSec] = useState(START_SEC);
-  const [hp, setHp] = useState(START_HP);
+  const [status, setStatus] = useState<'starting' | 'running' | 'error'>('starting');
+  const [errText, setErrText] = useState('');
+  const [meters, setMeters] = useState(0);
+  const [sec, setSec] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [gpsLost, setGpsLost] = useState(false);
   const [fx, setFx] = useState<{ n: number; lap: number } | null>(null);
   const [done, setDone] = useState(false);
-  const lapStart = useRef(START_SEC - 5 * 60 - 36);
-  const lagHp = useRef(new Animated.Value(START_HP / BOSS.hpMax)).current;
+  const sessionId = useRef(`${SESSION_PREFIX}${Date.now()}`);
+  const startedAt = useRef(Date.now());
+  const pausedMs = useRef(0);
+  const pausedSince = useRef<number | null>(null);
+  const lastKm = useRef(0);
+  const lastKmSec = useRef(0);
 
-  // 見本の流れ：止まっていなければ、0.5秒ごとに10m進む
-  const kmRef = useRef(START_KM);
-  const secRef = useRef(START_SEC);
+  const damage = damageFromMeters(meters);
+  const hp = remainingHp(BOSS.hpMax, damage);
+  const km = meters / 1000;
+  const lagHp = useRef(new Animated.Value(1)).current;
+
+  // 計測を始める（前の走りが残っていて、まだ計測中なら続きから）
   useEffect(() => {
-    if (paused || done) return;
-    const t = setInterval(() => {
-      const k = kmRef.current;
-      const nk = Math.round((k + STEP_KM) * 100) / 100;
-      const ns = secRef.current + STEP_SEC;
-      if (Math.floor(nk) > Math.floor(k)) {
-        setFx({ n: Math.floor(nk), lap: Math.round(ns - lapStart.current) });
-        lapStart.current = ns;
+    let alive = true;
+    (async () => {
+      const [on, sess] = await Promise.all([isTracking(), loadSession()]);
+      if (on && sess?.challengeId.startsWith(SESSION_PREFIX)) {
+        sessionId.current = sess.challengeId;
+        startedAt.current = sess.startedAt;
+      } else {
+        sessionId.current = `${SESSION_PREFIX}${Date.now()}`;
+        startedAt.current = Date.now();
+      }
+      const r = await startTracking(sessionId.current);
+      if (!alive) return;
+      if (r === 'ok') setStatus('running');
+      else {
+        setErrText(r === 'unsupported' ? 'この端末では計測できません。スマホのアプリで開いてください。' : '位置情報の許可が必要です。設定アプリで、WAKKA の位置情報を「使用中のみ」以上にしてください。');
+        setStatus('error');
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // 1秒ごとに、計測した点から距離と時間を読み直す（一時停止中は進めない）
+  useEffect(() => {
+    if (status !== 'running' || done) return;
+    const t = setInterval(async () => {
+      const sess = await loadSession();
+      if (!sess || sess.challengeId !== sessionId.current) return;
+      const now = Date.now();
+      const m = distanceM(sess.points);
+      const elapsed = Math.max(0, Math.round((now - startedAt.current - pausedMs.current - (pausedSince.current ? now - pausedSince.current : 0)) / 1000));
+      setMeters(m);
+      setSec(elapsed);
+      const last = sess.points[sess.points.length - 1];
+      setGpsLost(!pausedSince.current && (!last || now - last.t > GPS_LOST_SEC * 1000));
+      const k = Math.floor(m / 1000);
+      if (k > lastKm.current) {
+        lastKm.current = k;
+        setFx({ n: k, lap: Math.max(1, elapsed - lastKmSec.current) });
+        lastKmSec.current = elapsed;
         setTimeout(() => setFx(null), 2900);
       }
-      kmRef.current = nk;
-      secRef.current = ns;
-      setKm(nk);
-      setSec(ns);
-      setHp((h) => Math.max(0, h - START_HP / ((DEFEAT_KM - START_KM) / STEP_KM)));
-    }, 500);
+    }, 1000);
     return () => clearInterval(t);
-  }, [paused, done]);
+  }, [status, done]);
 
+  const setPause = async (p: boolean) => {
+    if (p) {
+      pausedSince.current = Date.now();
+      setPaused(true);
+      await stopTracking();
+    } else {
+      if (pausedSince.current) pausedMs.current += Date.now() - pausedSince.current;
+      pausedSince.current = null;
+      setPaused(false);
+      await startTracking(sessionId.current);
+    }
+  };
+
+  const finish = async () => {
+    await stopTracking();
+    await clearSession();
+    router.back();
+  };
+
+  // ボスのHPが0になったら止めて、倒した画面へ
   useEffect(() => {
     Animated.timing(lagHp, { toValue: hp / BOSS.hpMax, duration: 550, delay: 450, useNativeDriver: false }).start();
-    if (hp <= 0 && !done) setTimeout(() => setDone(true), 600);
-  }, [hp, done, lagHp]);
+    if (hp <= 0 && !done && status === 'running') {
+      stopTracking();
+      setTimeout(() => setDone(true), 600);
+    }
+  }, [hp, done, status, lagHp]);
 
-  const off = km >= 5.05 && km < 5.12;
-  const gps = km >= 5.16 && km < 5.2;
-  const avgPace = (sec / km) | 0;
+  const off = false; // コース判定はまだない（コースを走る を作るときに入れる）
+  const gps = gpsLost;
+  const avgPace = km > 0.05 ? Math.round(sec / km) : 0;
 
-  if (done) return <DefeatView km={DEFEAT_KM} sec={sec} onNext={() => router.back()} forceLegend={legend === '1'} />;
+  if (done) return <DefeatView km={km} sec={sec} onNext={finish} forceLegend={legend === '1'} />;
 
   const top = insets.top + 8;
   return (
@@ -190,7 +250,7 @@ export function PlayScreen() {
       {paused ? <View style={[StyleSheet.absoluteFill, s.dim]} pointerEvents="none" /> : null}
 
       {/* 上：ボスの板 */}
-      <Chamfer layers={PLATE} style={[s.hp, { top }, paused && { opacity: 0.45 }]} accessibilityLabel={`${BOSS.name} 残りHP ${Math.round(hp)}`}>
+      <Chamfer layers={PLATE} style={[s.hp, { top }, paused && { opacity: 0.45 }]} accessibilityLabel={`${BOSS.name} 残りHP ${Math.ceil(hp)}`}>
         <View style={s.face}>
           <Image source={require('@/assets/images/rpg/boss-mizuham.webp')} style={s.faceImg} contentFit="cover" autoplay={false} />
         </View>
@@ -201,7 +261,7 @@ export function PlayScreen() {
               <Emblem key={i} name="star3" size={17} />
             ))}
           </View>
-          <Text style={s.hpNum}>{Math.round(hp)}</Text>
+          <Text style={s.hpNum}>{Math.ceil(hp)}</Text>
         </View>
         <View style={s.bar}>
           <Animated.View style={[s.barLag, { width: lagHp.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
@@ -232,12 +292,21 @@ export function PlayScreen() {
         </Chamfer>
       ) : null}
 
+      {status === 'error' ? (
+        <View style={s.pause}>
+          <Text style={[s.warnT, { textAlign: 'center', paddingHorizontal: 30, marginBottom: 20, ...shadow(4) }]}>{errText}</Text>
+          <View style={{ width: 224 }}>
+            <GoldButton label="もどる" onPress={() => router.back()} />
+          </View>
+        </View>
+      ) : null}
+
       {paused ? (
         <View style={s.pause}>
           <Text style={s.pauseT} accessibilityRole="header">一時停止</Text>
           <View style={{ width: 224, gap: 14, marginTop: 22 }}>
-            <GoldButton label="▶ 再開" onPress={() => setPaused(false)} />
-            <HoldEnd onDone={() => router.back()} />
+            <GoldButton label="▶ 再開" onPress={() => setPause(false)} />
+            <HoldEnd onDone={finish} />
           </View>
         </View>
       ) : null}
@@ -251,12 +320,12 @@ export function PlayScreen() {
         <View style={s.tp}>
           <Text style={s.time}>{clock(sec)}</Text>
           <Text style={s.pace}>
-            {pace(avgPace)}
+            {avgPace > 0 ? pace(avgPace) : '--'}
             <Text style={s.paceUnit}> /km</Text>
           </Text>
         </View>
         {!paused ? (
-          <Pressable onPress={() => setPaused(true)} accessibilityRole="button" accessibilityLabel="一時停止" hitSlop={10} style={({ pressed }) => [s.pz, pressed && { opacity: 0.8 }]}>
+          <Pressable onPress={() => setPause(true)} accessibilityRole="button" accessibilityLabel="一時停止" hitSlop={10} style={({ pressed }) => [s.pz, pressed && { opacity: 0.8 }]}>
             <View style={s.pzBar} />
             <View style={s.pzBar} />
           </Pressable>
@@ -265,9 +334,6 @@ export function PlayScreen() {
         )}
       </Chamfer>
 
-      <View style={[s.sample, { top: top + 76 }]} pointerEvents="none">
-        <Text style={s.sampleT}>見本</Text>
-      </View>
     </View>
   );
 }
@@ -323,6 +389,4 @@ const s = StyleSheet.create({
   pz: { width: 40, height: 40, borderRadius: 5, backgroundColor: 'rgba(18,13,10,0.5)', borderWidth: 1.5, borderColor: '#75604c', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   pzBar: { width: 5, height: 16, backgroundColor: Rpg.sub },
 
-  sample: { position: 'absolute', right: 14, backgroundColor: 'rgba(18,13,10,0.6)', borderRadius: 4, paddingHorizontal: 8, paddingVertical: 2 },
-  sampleT: { fontSize: 11, fontWeight: '700', color: Rpg.sub },
 });

@@ -58,7 +58,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --experimental-strip-types --test src/features/boss/engine.test.ts src/features/boss/schedule.test.ts src/features/team/contribution.test.ts src/features/run/tracker.test.ts"
+    "test": "node --experimental-strip-types --test src/features/boss/engine.test.ts src/features/boss/schedule.test.ts src/features/team/contribution.test.ts src/features/run/tracker.test.ts src/features/play/damage.test.ts"
   },
   "private": true
 }
