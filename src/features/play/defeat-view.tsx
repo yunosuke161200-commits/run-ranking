@@ -4,7 +4,7 @@
  * → 虹（いちばん上のレア）があれば特別な演出と LEGENDARY! → 報酬の窓。途中で画面を押すと、虹の場面以外はとばせる。
  *
  * 宝箱の絵は仮（金の紋章のアイコン）。立体の宝箱ができたら `chest` に差し替える。
- * 報酬・数字は見本。
+ * 報酬・数字はサーバーが決めた結果（result）。result がないとき（見本）だけ、昔の見本の報酬を出す。
  */
 import { Image } from 'expo-image';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -16,10 +16,20 @@ import { Chamfer, FRAME, GoldButton, type Metal, Rpg, metalLayers } from '@/comp
 import { Fonts, headFont } from '@/constants/theme';
 import { Emblem } from '@/features/boss/home-hud';
 
+import type { RunResult } from './run-api';
+
 /** いちばん上のレアが出たときの大きな文字（あとで変わるかもしれないので1か所に置く） */
 export const LEGEND_WORD = 'LEGENDARY!';
 
 type Reward = { key: string; src: number; metal: Metal; n: number; name: string };
+/** サーバーの素材の名前（key）と、絵・枠の色・表示名の対応 */
+const LOOK: Record<string, Omit<Reward, 'n' | 'key'>> = {
+  shell: { src: require('@/assets/images/rpg/mat-shell.png'), metal: 'copper', name: '貝がら' },
+  ma: { src: require('@/assets/images/rpg/mat-ma.png'), metal: 'silver', name: '魔石' },
+  kou: { src: require('@/assets/images/rpg/mat-kou.png'), metal: 'silver', name: '鉱石' },
+  shou: { src: require('@/assets/images/rpg/mat-shou.png'), metal: 'gold', name: '晶石' },
+  shin_mizuham: { src: require('@/assets/images/rpg/item-shin.png'), metal: 'rainbow', name: 'ミズハムの真髄' },
+};
 const BASE: Reward[] = [
   { key: 'shell', src: require('@/assets/images/rpg/mat-shell.png'), metal: 'copper', n: 3, name: '貝がら' },
   { key: 'ma', src: require('@/assets/images/rpg/mat-ma.png'), metal: 'silver', n: 5, name: '魔石' },
@@ -73,10 +83,20 @@ function ItemBox({ r, size = 52 }: { r: Reward; size?: number }) {
 
 type Stage = 'closed' | 'shake' | 'items' | 'legend' | 'window';
 
-export function DefeatView({ km, sec, onNext, chest, forceLegend }: { km: number; sec: number; onNext: () => void; chest?: (open: boolean) => ReactNode; forceLegend?: boolean }) {
+export function DefeatView({ km, sec, onNext, chest, forceLegend, result }: { km: number; sec: number; onNext: () => void; chest?: (open: boolean) => ReactNode; forceLegend?: boolean; result?: RunResult | null }) {
   const insets = useSafeAreaInsets();
-  const legend = useMemo(() => forceLegend || demoCount++ % 2 === 1, [forceLegend]);
-  const items = useMemo(() => (legend ? [...BASE, LEGEND] : BASE), [legend]);
+  const rew = result?.reward ?? null;
+  // 結果があればサーバーの報酬。なければ見本（2回に1回 虹）。?legend=1 は確認用に虹を必ず出す
+  const legend = useMemo(() => (rew ? rew.legend || !!forceLegend : forceLegend || demoCount++ % 2 === 1), [rew, forceLegend]);
+  const base = useMemo(() => {
+    if (!rew) return BASE;
+    return rew.items.filter((i) => LOOK[i.key] && LOOK[i.key].metal !== 'rainbow').map((i) => ({ key: i.key, n: i.n, ...LOOK[i.key] }));
+  }, [rew]);
+  const legendItem = useMemo(() => {
+    const l = rew?.items.find((i) => LOOK[i.key]?.metal === 'rainbow');
+    return l ? { key: l.key, n: l.n, ...LOOK[l.key] } : LEGEND;
+  }, [rew]);
+  const items = useMemo(() => (legend ? [...base, legendItem] : base), [legend, base, legendItem]);
   const [stage, setStage] = useState<Stage>('closed');
   const [shown, setShown] = useState(0);
   const [legendIn, setLegendIn] = useState(false);
@@ -94,7 +114,7 @@ export function DefeatView({ km, sec, onNext, chest, forceLegend }: { km: number
     Animated.spring(head, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }).start();
   }, [head]);
 
-  const base = BASE.length;
+  const baseN = base.length;
   const openChest = () => {
     if (stage !== 'closed') return;
     setStage('shake');
@@ -105,8 +125,8 @@ export function DefeatView({ km, sec, onNext, chest, forceLegend }: { km: number
       setStage('items');
       Animated.sequence([Animated.timing(pop, { toValue: 1, duration: 120, useNativeDriver: true }), Animated.timing(pop, { toValue: 0, duration: 380, useNativeDriver: true })]).start();
       // ふつうの報酬を1個ずつ（1.1倍の速さ）
-      for (let i = 0; i < base; i++) later(250 + i * 380, () => fly(i));
-      const after = 250 + base * 380 + 300;
+      for (let i = 0; i < baseN; i++) later(250 + i * 380, () => fly(i));
+      const after = 250 + baseN * 380 + 300;
       if (legend) later(after, startLegend);
       else later(after + 200, showWindow);
     });
@@ -124,7 +144,7 @@ export function DefeatView({ km, sec, onNext, chest, forceLegend }: { km: number
   const endLegend = () => {
     Animated.timing(lg, { toValue: 0, duration: 350, useNativeDriver: true }).start();
     setStage('items');
-    fly(base);
+    fly(baseN);
     later(700, showWindow);
   };
   const showWindow = () => {
@@ -136,8 +156,8 @@ export function DefeatView({ km, sec, onNext, chest, forceLegend }: { km: number
     if (stage === 'items') {
       timers.current.forEach(clearTimeout);
       timers.current = [];
-      for (let i = 0; i < base; i++) flies[i].setValue(1);
-      setShown(base);
+      for (let i = 0; i < baseN; i++) flies[i].setValue(1);
+      setShown(baseN);
       if (legend && shown < items.length) startLegend();
       else showWindow();
     } else if (stage === 'legend' && legendIn) {
@@ -214,8 +234,8 @@ export function DefeatView({ km, sec, onNext, chest, forceLegend }: { km: number
                   </Text>
                 ))}
               </View>
-              <Image source={LEGEND.src} style={s.lgItem} contentFit="contain" />
-              <Text style={s.lgName}>{LEGEND.name}</Text>
+              <Image source={legendItem.src} style={s.lgItem} contentFit="contain" />
+              <Text style={s.lgName}>{legendItem.name}</Text>
             </>
           ) : (
             <View style={[s.chestWrap, { top: '42%' }]}>
@@ -242,16 +262,20 @@ export function DefeatView({ km, sec, onNext, chest, forceLegend }: { km: number
               <Stat label="ペース" value={`${Math.floor(paceSec / 60)}'${pad(paceSec % 60)}"`} />
             </View>
             <Text style={s.dmg}>
-              与えたダメージ <Text style={s.dmgN}>1,000</Text>
-              {'   '}HIT ×<Text style={s.dmgN}>36</Text>
-              {'   '}CRITICAL! ×<Text style={s.dmgN}>4</Text>
+              与えたダメージ <Text style={s.dmgN}>{result ? Math.round(result.damage).toLocaleString('ja-JP') : '1,000'}</Text>
+              {rew ? (
+                <>
+                  {'   '}コイン +<Text style={s.dmgN}>{rew.coins}</Text>
+                </>
+              ) : null}
             </Text>
+            {rew && !rew.granted ? <Text style={s.dmg}>{result?.test ? '確認用の走りなので、報酬は受け取っていません' : '今日の分の報酬はすでに受け取っています'}</Text> : null}
             <View style={s.exp}>
               <Text style={s.expL}>EXP</Text>
               <View style={s.expBar}>
-                <View style={s.expFill} />
+                <View style={[s.expFill, rew?.exp ? { width: `${Math.min(100, (rew.exp.xp / rew.exp.need) * 100)}%` } : null]} />
               </View>
-              <Text style={s.expN}>+240</Text>
+              <Text style={s.expN}>+{rew ? rew.xp : 240}</Text>
             </View>
             <GoldButton label="つぎへ" onPress={onNext} />
           </Chamfer>
