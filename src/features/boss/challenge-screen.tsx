@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Card, EmptyCard, H2, PrimaryButton } from '@/components/ui';
 import { Colors, FontSize, Space, tabular, headFont } from '@/constants/theme';
 import { syncHealth } from '@/features/import/sync';
 import { useAsync } from '@/lib/use-async';
+
+import { distanceM, isTracking, loadSession, startTracking, stopTracking } from '@/features/run/tracker';
 
 import { BattleResult } from './battle-result';
 import { type Challenge, cancelChallenge, loadChallenge, resolveChallenges } from './data';
@@ -26,6 +28,51 @@ function title(c: Challenge): string {
     case 'expired': return '時間切れでした';
     case 'cancelled': return '挑戦をやめました';
   }
+}
+
+/** スマホのGPS計測（画面を消しても続く）の開始・終了と、いまの距離 */
+function GpsRecorder({ id }: { id: string }) {
+  const [on, setOn] = useState(false);
+  const [m, setM] = useState(0);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const tick = async () => {
+      const [t, sess] = await Promise.all([isTracking(), loadSession()]);
+      if (!alive) return;
+      setOn(t && sess?.challengeId === id);
+      setM(sess?.challengeId === id ? distanceM(sess.points) : 0);
+    };
+    tick();
+    const h = setInterval(tick, 3000);
+    return () => {
+      alive = false;
+      clearInterval(h);
+    };
+  }, [id]);
+
+  const toggle = async () => {
+    setNote(null);
+    if (on) {
+      await stopTracking();
+      setOn(false);
+      return;
+    }
+    const r = await startTracking(id);
+    if (r === 'ok') setOn(true);
+    else setNote(r === 'unsupported' ? 'この端末では計測できません。' : '位置情報の許可が必要です。設定アプリから「使用中のみ」以上を選んでください。');
+  };
+
+  return (
+    <Card style={{ gap: 8 }}>
+      <H2>スマホで計測</H2>
+      <Text style={styles.body}>「開始」を押すと、終了するまで画面を消していても走りを記録します。</Text>
+      <Text style={[styles.title, tabular]}>{(m / 1000).toFixed(2)} km</Text>
+      {note ? <Text style={styles.warn}>{note}</Text> : null}
+      <PrimaryButton label={on ? '計測を終了する' : '計測を開始する'} onPress={toggle} />
+    </Card>
+  );
 }
 
 /** 挑戦中（走り終わったら記録を確認）と、結果 */
@@ -90,6 +137,7 @@ export function ChallengeScreen({ id }: { id: string }) {
             <Text style={styles.body}>スマホでも時計でも、いつもどおり記録して走ってください。走った距離がそのままダメージになり、コースの上を走った分は+10%です。</Text>
             {c.mode === 'solo' && c.hp ? <Text style={[styles.body, tabular]}>ボスのHP {c.hp}（上乗せなしで{c.hp / 10}km分）</Text> : null}
           </Card>
+          <GpsRecorder id={id} />
           {msg ? <Text style={styles.warn}>{msg}</Text> : null}
           <PrimaryButton label={busy ? '確認しています…' : '走り終わった：記録を確認する'} onPress={check} disabled={busy} />
           <PrimaryButton label="走らずにやめる（回数は戻ります）" onPress={cancel} disabled={busy} style={{ backgroundColor: Colors.textFaint }} />
