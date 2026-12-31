@@ -5,7 +5,9 @@
  * 1kmごとの演出、コースから外れたとき・GPSが切れたときの札もここ。
  *
  * 距離はスマホのGPS計測（features/run/tracker）から読み、走った分がそのままボスへのダメージになる（damage.ts）。
- * ボスはまだ見本（ミズハム）で、結果はどこにも保存しない。コース判定がないので、コースから外れた札は出さない。
+ * ボスはまだ見本（ミズハム）だが、走り始めにサーバーへ挑戦を登録し、走り終わりに位置の点列を送って
+ * ダメージと報酬をサーバーに決めてもらう（run-api.ts）。管理者の「動かずに試す」は確認用として別に記録し、報酬は出さない。
+ * コース判定がないので、コースから外れた札は出さない。
  * 地図も3Dの地図ができるまでは試作の絵を敷いている。
  */
 import { Image } from 'expo-image';
@@ -22,11 +24,11 @@ import { Emblem } from '@/features/boss/home-hud';
 
 import { DefeatView } from './defeat-view';
 import { damageFromMeters, remainingHp } from './damage';
+import { type RunBoss, type RunResult, finishBossRun, runErrorText, startBossRun } from './run-api';
 
-/** 見本のボス。HPは「ふつう」の目安（10km分＝100）。 */
-const BOSS = { name: 'ミズハム', stars: 3, hpMax: 100 };
-/** 自由に走る間の計測の名前（ボス戦の挑戦IDの代わり） */
-const SESSION_PREFIX = 'free-';
+/** サーバーから届くまでの仮の表示（届いたらサーバーの値に置き換わる）。HPは「ふつう」の目安（10km分＝100） */
+const PLACEHOLDER_BOSS: RunBoss = { id: 'mizuham', name: 'ミズハム', stars: 3, hp: 100 };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** この秒数 位置が届かなければ「GPSをさがしています」を出す */
 const GPS_LOST_SEC = 15;
 /** 動かずに試すときの速さ（m/秒）。ボスのHP100なら約67秒で倒れる */
@@ -138,7 +140,12 @@ export function PlayScreen() {
   const [gpsLost, setGpsLost] = useState(false);
   const [fx, setFx] = useState<{ n: number; lap: number } | null>(null);
   const [done, setDone] = useState(false);
-  const sessionId = useRef(`${SESSION_PREFIX}${Date.now()}`);
+  const [boss, setBoss] = useState<RunBoss | null>(null);
+  const [result, setResult] = useState<RunResult | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sendErr, setSendErr] = useState<string | null>(null);
+  const sent = useRef(false);
+  const sessionId = useRef('');
   const startedAt = useRef(Date.now());
   const pausedMs = useRef(0);
   const pausedSince = useRef<number | null>(null);
@@ -146,32 +153,38 @@ export function PlayScreen() {
   const lastKm = useRef(0);
   const lastKmSec = useRef(0);
 
+  const BOSS = boss ?? PLACEHOLDER_BOSS;
   const damage = damageFromMeters(meters);
-  const hp = remainingHp(BOSS.hpMax, damage);
+  const hp = remainingHp(BOSS.hp, damage);
   const km = meters / 1000;
   const lagHp = useRef(new Animated.Value(1)).current;
 
-  // 計測を始める（前の走りが残っていて、まだ計測中なら続きから）
+  // 挑戦をサーバーに登録して、計測を始める（前の走りが残っていて、サーバーでもまだ続いていれば続きから）
   useEffect(() => {
-    if (sim) {
-      setStatus('running');
-      return;
-    }
     let alive = true;
     (async () => {
-      const [on, sess] = await Promise.all([isTracking(), loadSession()]);
-      if (on && sess?.challengeId.startsWith(SESSION_PREFIX)) {
-        sessionId.current = sess.challengeId;
-        startedAt.current = sess.startedAt;
-      } else {
-        sessionId.current = `${SESSION_PREFIX}${Date.now()}`;
-        startedAt.current = Date.now();
-      }
-      const r = await startTracking(sessionId.current);
-      if (!alive) return;
-      if (r === 'ok') setStatus('running');
-      else {
-        setErrText(r === 'unsupported' ? 'この端末では計測できません。スマホのアプリで開いてください。' : '位置情報の許可が必要です。設定アプリで、WAKKA の位置情報を「使用中のみ」以上にしてください。');
+      try {
+        const sess = sim ? null : await loadSession();
+        const resume = sess && UUID.test(sess.challengeId) ? sess.challengeId : null;
+        const run = await startBossRun({ test: sim, resume });
+        if (!alive) return;
+        sessionId.current = run.id;
+        setBoss(run.boss);
+        if (sim) {
+          setStatus('running');
+          return;
+        }
+        startedAt.current = sess && sess.challengeId === run.id ? sess.startedAt : Date.now();
+        const r = await startTracking(run.id);
+        if (!alive) return;
+        if (r === 'ok') setStatus('running');
+        else {
+          setErrText(r === 'unsupported' ? 'この端末では計測できません。スマホのアプリで開いてください。' : '位置情報の許可が必要です。設定アプリで、WAKKA の位置情報を「使用中のみ」以上にしてください。');
+          setStatus('error');
+        }
+      } catch (e) {
+        if (!alive) return;
+        setErrText(runErrorText(e));
         setStatus('error');
       }
     })();
@@ -233,28 +246,50 @@ export function PlayScreen() {
     }
   };
 
-  const finish = async () => {
-    if (!sim) {
-      await stopTracking();
-      await clearSession();
+  /** 結果をサーバーに送る。倒していれば報酬つきで返ってくる。送れなかったときは点列を残して、やり直せるようにする */
+  const submit = async () => {
+    if (sent.current || !sessionId.current) return;
+    sent.current = true;
+    setSending(true);
+    setSendErr(null);
+    try {
+      if (!sim) await stopTracking();
+      const sess = sim ? null : await loadSession();
+      const res = await finishBossRun({
+        id: sessionId.current,
+        points: sess?.challengeId === sessionId.current ? sess.points : [],
+        durationSec: sec,
+        testDistanceM: sim ? meterRef.current : undefined,
+      });
+      if (!sim) await clearSession();
+      setResult(res);
+      if (res.status === 'defeated') setDone(true);
+      else router.back();
+    } catch {
+      sent.current = false;
+      setSendErr('結果を送れませんでした。通信を確かめて、もう一度お試しください。走った記録は端末に残っています。');
+    } finally {
+      setSending(false);
     }
-    router.back();
   };
+
+  const leave = () => router.back();
 
   // ボスのHPが0になったら止めて、倒した画面へ
   useEffect(() => {
-    Animated.timing(lagHp, { toValue: hp / BOSS.hpMax, duration: 550, delay: 450, useNativeDriver: false }).start();
+    Animated.timing(lagHp, { toValue: hp / BOSS.hp, duration: 550, delay: 450, useNativeDriver: false }).start();
     if (hp <= 0 && !done && status === 'running') {
-      if (!sim) stopTracking();
-      setTimeout(() => setDone(true), 600);
+      const t = setTimeout(submit, 600);
+      return () => clearTimeout(t);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hp, done, status, lagHp, sim]);
 
   const off = false; // コース判定はまだない（コースを走る を作るときに入れる）
   const gps = gpsLost;
   const avgPace = km > 0.05 ? Math.round(sec / km) : 0;
 
-  if (done) return <DefeatView km={km} sec={sec} onNext={finish} forceLegend={legend === '1'} />;
+  if (done) return <DefeatView km={km} sec={sec} onNext={leave} result={result} forceLegend={legend === '1' && (sim || result?.test === true)} />;
 
   const top = insets.top + 8;
   return (
@@ -294,7 +329,7 @@ export function PlayScreen() {
         </View>
         <View style={s.bar}>
           <Animated.View style={[s.barLag, { width: lagHp.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
-          <View style={[s.barFill, { width: `${(hp / BOSS.hpMax) * 100}%` }]}>
+          <View style={[s.barFill, { width: `${(hp / BOSS.hp) * 100}%` }]}>
             <View style={s.barHi} />
           </View>
         </View>
@@ -330,12 +365,24 @@ export function PlayScreen() {
         </View>
       ) : null}
 
+      {sending || sendErr ? (
+        <View style={[StyleSheet.absoluteFill, s.dim, s.pause, { top: 0, justifyContent: 'center' }]}>
+          <Text style={[s.warnT, { textAlign: 'center', paddingHorizontal: 30, marginBottom: 20, ...shadow(4) }]}>{sendErr ?? '結果を送っています…'}</Text>
+          {sendErr ? (
+            <View style={{ width: 224, gap: 14 }}>
+              <GoldButton label="もう一度送る" onPress={submit} />
+              <GoldButton label="あとで（もどる）" onPress={leave} />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
       {paused ? (
         <View style={s.pause}>
           <Text style={s.pauseT} accessibilityRole="header">一時停止</Text>
           <View style={{ width: 224, gap: 14, marginTop: 22 }}>
             <GoldButton label="▶ 再開" onPress={() => setPause(false)} />
-            <HoldEnd onDone={finish} />
+            <HoldEnd onDone={submit} />
           </View>
         </View>
       ) : null}
