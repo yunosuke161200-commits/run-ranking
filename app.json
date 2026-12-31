@@ -2,7 +2,7 @@
   "expo": {
     "name": "ランキングラン（仮）",
     "slug": "run-ranking",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "runranking",
