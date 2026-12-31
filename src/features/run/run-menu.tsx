@@ -5,6 +5,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chamfer, FRAME, type Layer } from '@/components/rpg';
+import { useIsAppAdmin } from '@/lib/app-admin';
 import { headFont } from '@/constants/theme';
 import { Emblem } from '@/features/boss/home-hud';
 
@@ -29,6 +30,7 @@ const OPTIONS = [
  */
 export function RunMenu() {
   const insets = useSafeAreaInsets();
+  const admin = useIsAppAdmin();
   const soon = (title: string, what: string) => router.push({ pathname: '/soon', params: { title, what } });
   const rise = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -61,9 +63,11 @@ export function RunMenu() {
               )}
             </Pressable>
           ))}
-          <Pressable onPress={() => router.replace('/play?sim=1')} accessibilityRole="button" accessibilityLabel="動かずに試す（確認用）" hitSlop={8}>
-            <Text style={s.sim}>動かずに試す（確認用・記録は残りません）</Text>
-          </Pressable>
+          {admin ? (
+            <Pressable onPress={() => router.replace('/play?sim=1')} accessibilityRole="button" accessibilityLabel="動かずに試す（確認用）" hitSlop={8}>
+              <Text style={s.sim}>動かずに試す（確認用・記録は残りません）</Text>
+            </Pressable>
+          ) : null}
         </Chamfer>
       </Animated.View>
     </View>

@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chamfer, GoldButton, type Layer, Rpg } from '@/components/rpg';
 import { clearSession, distanceM, isTracking, loadSession, startTracking, stopTracking } from '@/features/run/tracker';
+import { useIsAppAdmin } from '@/lib/app-admin';
 import { Fonts, headFont } from '@/constants/theme';
 import { Emblem } from '@/features/boss/home-hud';
 
@@ -127,7 +128,8 @@ export function PlayScreen() {
   // ?legend=1 で虹の演出を必ず出す（見本の確認用）
   const { legend, sim: simParam } = useLocalSearchParams<{ legend?: string; sim?: string }>();
   // ?sim=1：動かずに試す確認用。計測は使わず、1秒に150m進んだことにする（本番の記録には何も残さない）
-  const sim = simParam === '1';
+  const isAdmin = useIsAppAdmin();
+  const sim = simParam === '1' && isAdmin;
   const [status, setStatus] = useState<'starting' | 'running' | 'error'>('starting');
   const [errText, setErrText] = useState('');
   const [meters, setMeters] = useState(0);
