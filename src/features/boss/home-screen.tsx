@@ -6,8 +6,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
-import { CircleBtn, Coin, Face, GIcon, g, Hp, LocIcon, Num, plate } from '@/components/gui';
-import { Colors } from '@/constants/theme';
+import { CircleBtn, Face, GIcon, g, Hp, plate } from '@/components/gui';
+import { Chamfer, FRAME } from '@/components/rpg';
+import { Colors, Fonts, headFont } from '@/constants/theme';
 import { useUnreadCount } from '@/features/notifications/data';
 import { loadProfile } from '@/features/profile/data';
 import { checkLoginBonus, type LoginBonus, useInboxCount } from '@/features/rewards/data';
@@ -17,6 +18,7 @@ import { useAsync } from '@/lib/use-async';
 import { BossMap, type BossMapHandle, type MapPin } from './boss-map';
 import { loadBossHub } from './data';
 import { inMap } from './map-art';
+import { BottomNav, Emblem, MapTool, MenuButton, NoticeCards, TopBand, navHeight, topHeight } from './home-hud';
 import { BOSSES, type BossMaster, distanceM } from './master';
 import { type BossWindow, bossWindow, fmtClock } from './schedule';
 
@@ -64,6 +66,7 @@ export function BossHomeScreen() {
   const [sel, setSel] = useState<string | null>(null);
   const [loc, setLoc] = useState<LocMode>('free');
   const [coach, setCoach] = useState(false);
+  const [near, setNear] = useState(false);
   // ウィンドウを開いている間は、地図の上のボタンを隠す（モックと同じ）
   const focused = useIsFocused();
 
@@ -117,19 +120,20 @@ export function BossHomeScreen() {
   const h = data?.home;
   const p = prof.data;
 
-  const pins: MapPin[] = useMemo(
+  const pins: (MapPin & { km: number | null; msLeft: number })[] = useMemo(
     () =>
       BOSSES.map((b) => {
         const w = bossWindow(b.id, now, !!b.intro);
         const km = me ? distanceM(me, b.center) / 1000 : null;
-        return { id: b.id, lat: b.center.lat, lng: b.center.lng, color: b.color, short: short(b), tag: tagOf(w, km), phase: w.phase, label: b.name };
+        return { id: b.id, lat: b.center.lat, lng: b.center.lng, color: b.color, short: short(b), tag: tagOf(w, km), phase: w.phase, label: b.name, km, msLeft: w.msLeft };
       }),
     [now, me],
   );
 
   const open = useCallback((id: string) => {
     const b = BOSSES.find((x) => x.id === id);
-    if (b) map.current?.centerOn({ lat: b.center.lat - 0.012, lng: b.center.lng }, 0.5);
+    // ボスが窓の上に大きく見えるように寄る（ボスの窓 試作14 と同じ考え）
+    if (b) map.current?.centerOn({ lat: b.center.lat - 0.007, lng: b.center.lng }, 1);
     setSel(id);
     router.push({ pathname: '/boss/w/[id]', params: { id } });
   }, []);
@@ -167,8 +171,9 @@ export function BossHomeScreen() {
   const active = h?.active;
   const activeB = active ? BOSSES.find((b) => b.id === active.boss_id) : null;
 
-  const top = insets.top + 14;
-  const bottom = Math.max(insets.bottom, 0) + 30;
+  const topH = topHeight(insets.top);
+  const navH = navHeight(insets.bottom);
+  const nearCount = pins.filter((x) => x.phase !== 'lock' && x.km != null && x.km <= 3).length;
 
   return (
     <View style={styles.root}>
@@ -181,136 +186,143 @@ export function BossHomeScreen() {
         home={home}
         key={me ? 'me' : 'tokyo'}
         onUserMove={() => setLoc((m) => (m === 'free' ? m : 'free'))}
+        attributionBottom={navH + 4}
       />
 
       <View style={[StyleSheet.absoluteFill, !focused && { opacity: 0 }]} pointerEvents={focused ? 'box-none' : 'none'}>
-      {/* 左上：自分（ステータスへ）とコイン */}
-      <View style={[styles.hud, { top }]} pointerEvents="box-none">
-        <Pressable
-          onPress={() => go('/me')}
-          accessibilityRole="button"
-          accessibilityLabel={`自分（ステータス） ${p?.name ?? ''} Lv${h?.level ?? ''}`}
-          style={({ pressed }) => [plate, styles.mepill, pressed && { backgroundColor: Colors.pressed }]}>
-          <Avatar name={p?.name ?? '？'} size={34} colorIndex={p?.avatar_color ?? 0} url={p?.avatar_url} ringWidth={0} />
-          <View>
-            <Text style={styles.meName} numberOfLines={1}>
-              {p?.name ?? '　'}
-            </Text>
-            <Text style={styles.meLv}>
-              Lv <Num style={{ fontSize: 15 }}>{h?.level ?? '–'}</Num>
-            </Text>
-          </View>
-        </Pressable>
-        <View style={[plate, styles.coin]} accessibilityRole="text" accessibilityLabel={`持っているコイン ${p?.points ?? 0}`}>
-          <Coin size={15} />
-          <Num style={{ fontSize: 15 }}>{(p?.points ?? 0).toLocaleString('ja-JP')}</Num>
+        {/* 上の帯：顔とレベル、名前と経験値、コイン */}
+        <View style={styles.topWrap} pointerEvents="box-none">
+          <TopBand insetTop={insets.top} name={p?.name ?? '　'} level={h?.level ?? null} coins={p?.points ?? 0} exp={supabase ? 0 : 0.62} onMe={() => go('/me')} />
         </View>
-      </View>
 
-      {/* 右上：イベントの看板 */}
-      <Pressable
-        onPress={() => go({ pathname: '/soon', params: { title: 'イベント', what: '期間限定のイベント' } })}
-        accessibilityRole="button"
-        accessibilityLabel="イベント（準備中）"
-        style={({ pressed }) => [plate, styles.fest, { top }, pressed && { backgroundColor: Colors.pressed }]}>
-        <Text style={{ fontSize: 12, fontWeight: '700', color: Colors.text }}>イベント</Text>
-        <Text style={{ fontSize: 10.5, color: Colors.textSub }}>準備中</Text>
-      </Pressable>
+        {/* 左：お知らせの札（横にめくる） */}
+        <NoticeCards
+          style={[styles.notice, { top: topH + 8 }]}
+          items={[
+            { key: 'ev', title: 'イベント', sub: 'もうすぐはじまります', color: '#2F4A78', icon: 'boss', label: 'イベント（準備中）', onPress: () => go({ pathname: '/soon', params: { title: 'イベント', what: '期間限定のイベント' } }) },
+            { key: 'rk', title: '今週のランキング', sub: 'なかまと距離をくらべる', color: '#7F2F23', icon: 'friends', label: '今週のランキング', onPress: () => go('/ranking') },
+          ]}
+        />
 
-      {/* 右：受信箱・ミッション・みんなのラン */}
-      <View style={[styles.side, { top: top + 68 }]} pointerEvents="box-none">
-        <CircleBtn label="受信箱" onPress={() => go('/inbox')} badge={unread || null} accessibilityLabel={unread ? `受信箱（${unread}件）` : '受信箱'}>
-          <GIcon.box />
-        </CircleBtn>
-        <CircleBtn label="ミッション" onPress={() => go('/missions')}>
-          <GIcon.mission />
-        </CircleBtn>
-        <CircleBtn label="みんなのラン" onPress={() => go('/feed')}>
-          <GIcon.feed />
-        </CircleBtn>
-      </View>
+        {/* 右上：メニュー（ミッション・受信箱・ショップ） */}
+        <MenuButton
+          style={[styles.menu, { top: topH + 8 }]}
+          items={[
+            { key: 'mission', label: 'ミッション', icon: 'mission', onPress: () => go('/missions') },
+            { key: 'mail', label: '受信箱', icon: 'mail', badge: unread, onPress: () => go('/inbox') },
+            { key: 'shop', label: 'ショップ', icon: 'shop', onPress: () => go({ pathname: '/soon', params: { title: 'ショップ', what: 'ショップ' } }) },
+          ]}
+        />
 
-      {/* 左：現在地 */}
-      <View style={[styles.loc, { bottom: bottom + 232 }]} pointerEvents="box-none">
-        <CircleBtn
-          size={44}
-          onPress={locate}
-          style={loc !== 'free' ? styles.locOn : undefined}
-          accessibilityLabel={loc === 'center' ? '向いている方向を上にする' : loc === 'heading' ? '北を上にする' : '現在地に戻る'}>
-          <LocIcon mode={loc} />
-        </CircleBtn>
-      </View>
+        {/* 左下：天気と現在地 */}
+        <View style={[styles.tools, { bottom: navH + 16 }]} pointerEvents="box-none">
+          <MapTool icon="sun" label="天気" onPress={() => go({ pathname: '/soon', params: { title: '天気', what: '天気と朝のスキル' } })} />
+          <MapTool
+            icon="compass"
+            on={loc !== 'free'}
+            onPress={locate}
+            label={loc === 'center' ? '向いている方向を上にする' : loc === 'heading' ? '北を上にする' : '現在地に戻る'}
+          />
+        </View>
 
-      {/* 挑戦中の帯 */}
-      {active && activeB ? (
-        <View style={[plate, styles.banner, { bottom: bottom + 122 }]} accessibilityRole="summary">
-          <Face color={activeB.color} label={short(activeB)} size={44} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: Colors.text }} numberOfLines={1}>
-              {active.boss_name ?? activeB.name}に挑戦中
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 }}>
-              <Hp ratio={active.hp != null && active.damage != null ? Math.max(0, 1 - active.damage / Math.max(1, active.hp)) : 1} style={{ flex: 1 }} />
-              <Text style={{ fontSize: 11, color: Colors.textSub }}>走り終わったら確認</Text>
+        {/* 挑戦中の帯 */}
+        {active && activeB ? (
+          <View style={[plate, styles.banner, { bottom: navH + 70 }]} accessibilityRole="summary">
+            <Face color={activeB.color} label={short(activeB)} size={44} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: Colors.text }} numberOfLines={1}>
+                {active.boss_name ?? activeB.name}に挑戦中
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 }}>
+                <Hp ratio={active.hp != null && active.damage != null ? Math.max(0, 1 - active.damage / Math.max(1, active.hp)) : 1} style={{ flex: 1 }} />
+                <Text style={{ fontSize: 11, color: Colors.textSub }}>走り終わったら確認</Text>
+              </View>
             </View>
+            <CircleBtn dark size={48} onPress={() => go({ pathname: '/boss/challenge/[id]', params: { id: active.id } })} accessibilityLabel="挑戦のようすを見る">
+              <GIcon.run size={20} color="#fff" />
+            </CircleBtn>
           </View>
-          <CircleBtn dark size={48} onPress={() => go({ pathname: '/boss/challenge/[id]', params: { id: active.id } })} accessibilityLabel="挑戦のようすを見る">
-            <GIcon.run size={20} color="#fff" />
-          </CircleBtn>
+        ) : null}
+
+        {/* 下の帯：なかま・工房・走る・チーム・近くのボス */}
+        <View style={styles.navWrap} pointerEvents="box-none">
+          <BottomNav
+            insetBottom={insets.bottom}
+            onRun={() => go('/run')}
+            left={[
+              { key: 'friends', label: 'なかま', icon: 'friends', onPress: () => go('/feed') },
+              { key: 'anvil', label: '工房', icon: 'anvil', onPress: () => go('/gear') },
+            ]}
+            right={[
+              { key: 'team', label: 'チーム', icon: 'team', onPress: () => go('/team') },
+              { key: 'near', label: '近くのボス', icon: 'boss', badge: nearCount, wide: true, onPress: () => setNear(true) },
+            ]}
+          />
         </View>
-      ) : null}
-
-      {/* 下：ランキング・走る・チーム */}
-      <View style={[styles.bot, { bottom }]} pointerEvents="box-none">
-        <CircleBtn label="ランキング" onPress={() => go('/ranking')}>
-          <GIcon.crown size={24} />
-        </CircleBtn>
-        <CircleBtn dark size={104} label="走る" onPress={() => go('/run')}>
-          <GIcon.run size={30} color="#fff" />
-        </CircleBtn>
-        <CircleBtn label="チーム" onPress={() => go('/team')}>
-          <GIcon.people size={24} />
-        </CircleBtn>
       </View>
 
-      </View>
+      {near ? <NearBosses pins={pins} onPick={(id) => { setNear(false); open(id); }} onClose={() => setNear(false)} bottom={navH + 52} /> : null}
 
-
-      {coach ? <Coach top={top} bottom={bottom} onClose={closeCoach} /> : null}
+      {coach ? <Coach top={topH} navH={navH} onClose={closeCoach} /> : null}
     </View>
   );
 }
 
-/** 最初の1回だけ出るボタンの説明（動作モックと同じ） */
-function Coach({ top, bottom, onClose }: { top: number; bottom: number; onClose: () => void }) {
-  const side: [string, string][] = [
-    ['受信箱', 'もらったアイテムとお知らせ'],
-    ['ミッション', 'ログボと今日・今週の目標'],
-    ['みんなのラン', 'チームとフレンドのランの記録'],
-  ];
+/** 近くのボスの一覧（出ているボスを近い順に）。押すとそのボスに寄って窓が出る */
+function NearBosses({ pins, onPick, onClose, bottom }: { pins: (MapPin & { km: number | null; msLeft: number })[]; onPick: (id: string) => void; onClose: () => void; bottom: number }) {
+  const list = pins
+    .filter((p) => p.phase !== 'lock')
+    .sort((a, b) => (a.km ?? 999) - (b.km ?? 999))
+    .slice(0, 5);
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,12,8,0.35)' }]} onPress={onClose} accessibilityLabel="とじる" />
+      <Chamfer layers={FRAME} style={[styles.near, { bottom }]}>
+        <View style={styles.nearHead}>
+          <Text style={styles.nearTitle} accessibilityRole="header">近くのボス</Text>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="とじる" hitSlop={8} style={styles.nearX}>
+            <Emblem name="x" size={18} />
+          </Pressable>
+        </View>
+        {list.length ? (
+          list.map((b) => (
+            <Pressable key={b.id} onPress={() => onPick(b.id)} accessibilityRole="button" accessibilityLabel={`${b.label}、${b.tag}`} style={({ pressed }) => [styles.nearRow, pressed && { opacity: 0.75 }]}>
+              <Face color={b.color} label={b.short} size={44} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.nearName} numberOfLines={1}>{b.label}</Text>
+                <Text style={styles.nearSub} numberOfLines={1}>{b.phase === 'always' ? 'いつでも挑める' : `消滅まで ${fmtClock(b.msLeft)}`}</Text>
+              </View>
+              {b.km != null ? (
+                <Text style={styles.nearKm}>
+                  {b.km.toFixed(1)}
+                  <Text style={{ fontSize: 12 }}> km</Text>
+                </Text>
+              ) : null}
+            </Pressable>
+          ))
+        ) : (
+          <Text style={[styles.nearSub, { textAlign: 'center', marginVertical: 20 }]}>いま出ているボスはいません</Text>
+        )}
+      </Chamfer>
+    </View>
+  );
+}
+
+/** 最初の1回だけ出るボタンの説明 */
+function Coach({ top, navH, onClose }: { top: number; navH: number; onClose: () => void }) {
   return (
     <View style={[StyleSheet.absoluteFill, styles.coach]} accessibilityViewIsModal accessibilityLabel="ボタンの使い方">
-      {side.map(([t, s], i) => (
-        <View key={`h${t}`} style={[g.cb, styles.hole, { top: top + 68 + i * 72 }]}>
-          {i === 0 ? <GIcon.box /> : i === 1 ? <GIcon.mission /> : <GIcon.feed />}
-        </View>
-      ))}
-      <View style={[g.cb, styles.hole, { left: 12, right: undefined, width: 44, height: 44, bottom: bottom + 232 }]}>
-        <LocIcon mode="free" />
+      <View style={[styles.tip, { right: 78, top: top + 14 }]}>
+        <Text style={styles.tipT}>メニュー</Text>
+        <Text style={styles.tipS}>ミッション・受信箱・ショップ</Text>
       </View>
-      {side.map(([t, s], i) => (
-        <View key={t} style={[styles.tip, { right: 12 + 60 + 12, top: top + 68 + i * 72 + 10 }]}>
-          <Text style={styles.tipT}>{t}</Text>
-          <Text style={styles.tipS}>{s}</Text>
-        </View>
-      ))}
-      <View style={[styles.tip, { left: 12, top: top + 58 }]}>
+      <View style={[styles.tip, { left: 12, top: top - 60 }]}>
         <Text style={styles.tipT}>自分</Text>
-        <Text style={styles.tipS}>装備・ボス図鑑・設定</Text>
+        <Text style={styles.tipS}>顔を押すと、装備・ボス図鑑・設定</Text>
       </View>
-      <View style={[styles.tip, { left: 12, bottom: bottom + 232 + 52 }]}>
-        <Text style={styles.tipT}>現在地</Text>
-        <Text style={styles.tipS}>押すたびに向きが変わる</Text>
+      <View style={[styles.tip, { left: 64, bottom: navH + 20 }]}>
+        <Text style={styles.tipT}>天気と現在地</Text>
+        <Text style={styles.tipS}>現在地は押すたびに向きが変わる</Text>
       </View>
       <View style={styles.coachMid}>
         <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>ボタンの使い方</Text>
@@ -325,19 +337,21 @@ function Coach({ top, bottom, onClose }: { top: number; bottom: number; onClose:
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#F2F2F0' },
-  hud: { position: 'absolute', left: 12, flexDirection: 'row', gap: 6, alignItems: 'center' },
-  mepill: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, borderRadius: 999, paddingLeft: 5, paddingRight: 14, maxWidth: 170 },
-  meName: { fontSize: 11, fontWeight: '700', color: Colors.text },
-  meLv: { fontSize: 10, color: Colors.textSub, lineHeight: 18 },
-  coin: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 46, borderRadius: 999, paddingLeft: 12, paddingRight: 14 },
-  fest: { position: 'absolute', right: 12, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10 },
-  side: { position: 'absolute', right: 12, gap: 12, alignItems: 'center' },
-  loc: { position: 'absolute', left: 12 },
-  locOn: { borderRadius: 22, borderWidth: 1.5, borderColor: Colors.me },
+  topWrap: { position: 'absolute', left: 0, right: 0, top: 0 },
+  navWrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  notice: { position: 'absolute', left: 10 },
+  menu: { position: 'absolute', right: 10 },
+  tools: { position: 'absolute', left: 10, gap: 10 },
   banner: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, paddingVertical: 10, paddingLeft: 12, paddingRight: 10 },
-  bot: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 22 },
+  near: { position: 'absolute', left: 10, right: 10, paddingTop: 18, paddingHorizontal: 18, paddingBottom: 16, gap: 6 },
+  nearHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  nearTitle: { ...headFont, fontSize: 22, color: '#fff', textShadowColor: '#000', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
+  nearX: { position: 'absolute', right: 0, width: 36, height: 36, borderRadius: 5, borderWidth: 2, borderColor: '#241A15', backgroundColor: '#43372F', alignItems: 'center', justifyContent: 'center' },
+  nearRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingHorizontal: 10, borderRadius: 6, backgroundColor: '#4A3D34' },
+  nearName: { ...headFont, fontSize: 16, color: '#FFF6E2' },
+  nearSub: { fontSize: 12, fontWeight: '700', color: '#D9C7A6', marginTop: 2 },
+  nearKm: { fontFamily: Fonts.num, fontSize: 20, color: '#FFF6E2' },
   coach: { backgroundColor: 'rgba(0,0,0,0.55)' },
-  hole: { position: 'absolute', right: 12, width: 60, height: 60, borderRadius: 30 },
   tip: { position: 'absolute', backgroundColor: '#fff', borderRadius: 10, paddingVertical: 6, paddingHorizontal: 11 },
   tipT: { fontSize: 12, fontWeight: '700', color: Colors.text },
   tipS: { fontSize: 10, color: '#555' },

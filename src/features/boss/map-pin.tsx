@@ -42,6 +42,8 @@ export type BossMapProps = {
   home: { lat: number; lng: number; zoom: number };
   /** 指で地図を動かしはじめたとき（現在地ボタンを「ふつう」に戻す） */
   onUserMove?: () => void;
+  /** 地図の出典を、下の帯に隠れない高さに出す（画面の下からの距離） */
+  attributionBottom?: number;
 };
 
 /**

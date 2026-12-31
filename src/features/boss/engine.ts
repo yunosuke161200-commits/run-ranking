@@ -13,7 +13,7 @@ export const BASE_DAMAGE_PER_KM = 10;
 
 /** ソロのHP（上乗せなしで 3km / 8km / 15km） */
 export const SOLO_HP: Record<Strength, number> = { yururi: 30, futsuu: 80, honki: 150 };
-export const STRENGTH_LABEL: Record<Strength, string> = { yururi: 'ゆるり', futsuu: 'ふつう', honki: '本気' };
+export const STRENGTH_LABEL: Record<Strength, string> = { yururi: '初級', futsuu: '中級', honki: '上級' };
 
 /** チームのHP：ソロ本気の2倍（3人以下）〜3倍（10人以上）。その間は人数で直線に増える */
 export function teamHp(participants: number): number {
