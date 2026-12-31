@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { Avatar } from '@/components/avatar';
 import { showDialog } from '@/components/dialog';
 import { Card, PrimaryButton } from '@/components/ui';
-import { AvatarColors, Colors, FontSize, Radius, Space, tabular } from '@/constants/theme';
+import { AvatarColors, Colors, FontSize, Radius, Space, tabular, headFont } from '@/constants/theme';
 
 import { EXPERIENCES, type Experience, PACES, recommendTeams, saveProfileExtra } from '@/features/teams/data';
 import { TeamBadges, TeamMark } from '@/features/teams/parts';
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   rookieText: { fontSize: 12, fontWeight: '800', color: Colors.onBrand },
   hint2: { fontSize: 12, color: Colors.textMuted, lineHeight: 18 },
   content: { padding: Space.l, paddingTop: Space.xl, gap: Space.l },
-  h1: { fontSize: FontSize.h1, fontWeight: '800', color: Colors.text },
+  h1: { ...headFont, fontSize: FontSize.h1, color: Colors.text },
   lead: { fontSize: FontSize.body, color: Colors.textSub, lineHeight: 22 },
   label: { fontSize: FontSize.small, fontWeight: '700', color: Colors.textMuted },
   input: { height: 50, borderRadius: Radius.button, borderWidth: 1, borderColor: Colors.line, paddingHorizontal: 14, fontSize: 17, fontWeight: '600', color: Colors.text, backgroundColor: Colors.card },

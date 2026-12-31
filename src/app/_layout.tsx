@@ -1,5 +1,6 @@
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
+import { RocknRollOne_400Regular } from '@expo-google-fonts/rocknroll-one/400Regular';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -39,7 +40,7 @@ export default function RootLayout() {
 
 function RootStack() {
   const { session, demo } = useAuth();
-  const [fontsLoaded, fontError] = useFonts({ Figtree_600SemiBold, Figtree_700Bold });
+  const [fontsLoaded, fontError] = useFonts({ Figtree_600SemiBold, Figtree_700Bold, RocknRollOne_400Regular });
   const ready = session !== undefined && (fontsLoaded || !!fontError);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -59,7 +60,8 @@ function RootStack() {
         <Stack.Screen name="(tabs)" />
         {/* 地図の上に重なるウィンドウ（後ろの地図が少し透けて見える） */}
         {WINDOWS.map((name) => (
-          <Stack.Screen key={name} name={name} options={WINDOW_OPTIONS} />
+          // ボスの窓は自分で下から出す動きを持っているので、画面の切り替えの動きは付けない（重ねると重く感じる）
+          <Stack.Screen key={name} name={name} options={name === 'boss/w/[id]' ? { ...WINDOW_OPTIONS, animation: 'none' } : WINDOW_OPTIONS} />
         ))}
         <Stack.Screen name="me" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="results" options={{ headerShown: true, title: '過去の結果', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
@@ -67,6 +69,7 @@ function RootStack() {
         <Stack.Screen name="activity/[id]" />
         <Stack.Screen name="join/[code]" options={{ headerShown: true, title: 'チームに参加', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
         <Stack.Screen name="recap" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="play" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="welcome" options={{ headerShown: true, title: 'プロフィール', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
         <Stack.Screen name="teams/index" options={{ headerShown: true, title: 'チーム', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
         <Stack.Screen name="teams/[id]" options={{ headerShown: true, title: '', headerBackTitle: '戻る', headerTintColor: Colors.text }} />
