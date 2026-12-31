@@ -61,6 +61,9 @@ export function RunMenu() {
               )}
             </Pressable>
           ))}
+          <Pressable onPress={() => router.replace('/play?sim=1')} accessibilityRole="button" accessibilityLabel="動かずに試す（確認用）" hitSlop={8}>
+            <Text style={s.sim}>動かずに試す（確認用・記録は残りません）</Text>
+          </Pressable>
         </Chamfer>
       </Animated.View>
     </View>
@@ -74,6 +77,7 @@ const s = StyleSheet.create({
   title: { ...headFont, fontSize: 26, color: '#fff', textShadowColor: '#000', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
   x: { position: 'absolute', right: -4, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   rule: { height: 2, marginHorizontal: 16, marginTop: -8, backgroundColor: '#E2B550', opacity: 0.85 },
+  sim: { textAlign: 'center', fontSize: 12, fontWeight: '700', color: '#BFAE8E', textDecorationLine: 'underline', paddingVertical: 2 },
   card: { height: 172, overflow: 'hidden', borderRadius: 2 },
   // 大きさは数字で指定する（上下の位置と縦横比だけだと、iPhone では幅が0になって絵が出なかった）
   pic: { position: 'absolute', right: 2, top: 2, height: 168, width: Math.round((168 * 480) / 340), borderRadius: 6 },

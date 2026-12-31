@@ -28,6 +28,8 @@ const BOSS = { name: 'ミズハム', stars: 3, hpMax: 100 };
 const SESSION_PREFIX = 'free-';
 /** この秒数 位置が届かなければ「GPSをさがしています」を出す */
 const GPS_LOST_SEC = 15;
+/** 動かずに試すときの速さ（m/秒）。ボスのHP100なら約67秒で倒れる */
+const SIM_M_PER_SEC = 150;
 
 /** 黒と金の板（窓より角の切りが小さい） */
 const PLATE: Layer[] = [
@@ -123,7 +125,9 @@ function KmFx({ km, lap }: { km: number; lap: number }) {
 export function PlayScreen() {
   const insets = useSafeAreaInsets();
   // ?legend=1 で虹の演出を必ず出す（見本の確認用）
-  const { legend } = useLocalSearchParams<{ legend?: string }>();
+  const { legend, sim: simParam } = useLocalSearchParams<{ legend?: string; sim?: string }>();
+  // ?sim=1：動かずに試す確認用。計測は使わず、1秒に150m進んだことにする（本番の記録には何も残さない）
+  const sim = simParam === '1';
   const [status, setStatus] = useState<'starting' | 'running' | 'error'>('starting');
   const [errText, setErrText] = useState('');
   const [meters, setMeters] = useState(0);
@@ -136,6 +140,7 @@ export function PlayScreen() {
   const startedAt = useRef(Date.now());
   const pausedMs = useRef(0);
   const pausedSince = useRef<number | null>(null);
+  const meterRef = useRef(0);
   const lastKm = useRef(0);
   const lastKmSec = useRef(0);
 
@@ -146,6 +151,10 @@ export function PlayScreen() {
 
   // 計測を始める（前の走りが残っていて、まだ計測中なら続きから）
   useEffect(() => {
+    if (sim) {
+      setStatus('running');
+      return;
+    }
     let alive = true;
     (async () => {
       const [on, sess] = await Promise.all([isTracking(), loadSession()]);
@@ -167,12 +176,28 @@ export function PlayScreen() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [sim]);
 
   // 1秒ごとに、計測した点から距離と時間を読み直す（一時停止中は進めない）
   useEffect(() => {
     if (status !== 'running' || done) return;
     const t = setInterval(async () => {
+      if (sim) {
+        if (pausedSince.current) return;
+        const m = meterRef.current + SIM_M_PER_SEC;
+        meterRef.current = m;
+        const elapsed = Math.round((Date.now() - startedAt.current - pausedMs.current) / 1000);
+        setMeters(m);
+        setSec(elapsed);
+        const k = Math.floor(m / 1000);
+        if (k > lastKm.current) {
+          lastKm.current = k;
+          setFx({ n: k, lap: Math.max(1, elapsed - lastKmSec.current) });
+          lastKmSec.current = elapsed;
+          setTimeout(() => setFx(null), 2900);
+        }
+        return;
+      }
       const sess = await loadSession();
       if (!sess || sess.challengeId !== sessionId.current) return;
       const now = Date.now();
@@ -191,24 +216,26 @@ export function PlayScreen() {
       }
     }, 1000);
     return () => clearInterval(t);
-  }, [status, done]);
+  }, [status, done, sim]);
 
   const setPause = async (p: boolean) => {
     if (p) {
       pausedSince.current = Date.now();
       setPaused(true);
-      await stopTracking();
+      if (!sim) await stopTracking();
     } else {
       if (pausedSince.current) pausedMs.current += Date.now() - pausedSince.current;
       pausedSince.current = null;
       setPaused(false);
-      await startTracking(sessionId.current);
+      if (!sim) await startTracking(sessionId.current);
     }
   };
 
   const finish = async () => {
-    await stopTracking();
-    await clearSession();
+    if (!sim) {
+      await stopTracking();
+      await clearSession();
+    }
     router.back();
   };
 
@@ -216,10 +243,10 @@ export function PlayScreen() {
   useEffect(() => {
     Animated.timing(lagHp, { toValue: hp / BOSS.hpMax, duration: 550, delay: 450, useNativeDriver: false }).start();
     if (hp <= 0 && !done && status === 'running') {
-      stopTracking();
+      if (!sim) stopTracking();
       setTimeout(() => setDone(true), 600);
     }
-  }, [hp, done, status, lagHp]);
+  }, [hp, done, status, lagHp, sim]);
 
   const off = false; // コース判定はまだない（コースを走る を作るときに入れる）
   const gps = gpsLost;
