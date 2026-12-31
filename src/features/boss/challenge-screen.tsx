@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Card, EmptyCard, H2, PrimaryButton } from '@/components/ui';
-import { Colors, FontSize, Space, tabular } from '@/constants/theme';
+import { Colors, FontSize, Space, tabular, headFont } from '@/constants/theme';
 import { syncHealth } from '@/features/import/sync';
 import { useAsync } from '@/lib/use-async';
 
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   content: { padding: Space.l, paddingBottom: Space.xxl, gap: Space.l },
   head: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   sub: { fontSize: FontSize.small, color: Colors.textMuted, fontWeight: '700' },
-  title: { fontSize: FontSize.h2, fontWeight: '900', color: Colors.text },
+  title: { ...headFont, fontSize: FontSize.h2, color: Colors.text },
   body: { fontSize: FontSize.small, color: Colors.textSub, lineHeight: 20 },
   warn: { fontSize: FontSize.small, color: Colors.down, fontWeight: '700' },
 });

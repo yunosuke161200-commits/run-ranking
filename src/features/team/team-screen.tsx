@@ -9,7 +9,7 @@ import { Hero } from '@/components/hero';
 import { IconChevronRight, IconCrown } from '@/components/icons';
 import { Term } from '@/components/term';
 import { Card, EmptyCard, H2, Segmented, cardStyle, fmtNum } from '@/components/ui';
-import { Colors, FontSize, Line, MinTouch, Radius, Space, tabular } from '@/constants/theme';
+import { Colors, FontSize, Line, MinTouch, Radius, Space, tabular, headFont } from '@/constants/theme';
 import { daysLeftUntil } from '@/lib/period';
 import { useAsync } from '@/lib/use-async';
 import { loadBossHub } from '@/features/boss/data';
@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
   nearRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, borderBottomWidth: 1, borderBottomColor: Colors.rule },
   safe: { flex: 1, backgroundColor: Colors.background },
   content: { padding: 18, paddingBottom: Space.xl, gap: Space.l },
-  h1: { fontSize: FontSize.h1, fontWeight: '800', color: Colors.text },
+  h1: { ...headFont, fontSize: FontSize.h1, color: Colors.text },
   chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: Colors.line, backgroundColor: Colors.card, justifyContent: 'center' },
   chipOn: { borderColor: Colors.text, backgroundColor: Colors.text },
   chipText: { fontSize: FontSize.small, fontWeight: '600', color: Colors.textSub },
